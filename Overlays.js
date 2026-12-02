@@ -161,7 +161,7 @@ export class Overlays {
         this.titleHeroSourceUrl = null;
         this.titleHeroIndex = Math.max(0, NEWS_LEVEL_IDS.indexOf(FEATURED_NEWS_ID));
         this.titleHeroTimer = null;
-        this.titleView = 'featured';
+        this.titleView = 'campaign';
         this.titleMini = false;
         this.titleMoreButton = null;
         this.titleCampaignButton = null;
@@ -1086,7 +1086,7 @@ export class Overlays {
         this.titleText.setShadow?.(0, 4, '#ff633c', 0, true, true);
         this.ui.markUi(this.titleText);
         this.titleTagline = this.scene.add
-            .text(0, 0, 'REAL HEADLINES. UNREAL ADVENTURES.', {
+            .text(0, 0, 'TWO CAMPAIGNS. SIXTEEN COSMIC COURSES.', {
                 fontSize: `${Math.max(13, metrics.fonts.instructions)}px`,
                 fontFamily: HUD_FONT,
                 fill: '#8ce4ff',
@@ -1232,7 +1232,7 @@ export class Overlays {
         this.createRaceSetup();
         this.createJumpToggle();
         this.createDifficulty();
-        this.titleView = 'featured';
+        this.titleView = 'campaign';
         this.layoutTitleScreen();
         if (!this.prefersReducedTitleMotion() && this.scene.tweens?.add) {
             this.titleEntranceTween = this.scene.tweens.add({
@@ -1426,7 +1426,10 @@ export class Overlays {
             this.ui.markUi(b);
             return b;
         };
-        this.titleMoreButton = mkBtn('More stories', 'stories');
+        // Story mode is hidden from the title while campaigns take focus.
+        // The stories/featured views still render when set programmatically
+        // (tests, bots, a future return), but no on-screen button reaches them.
+        this.titleMoreButton = null;
         this.titleCampaignButton = mkBtn('Campaign', 'campaign');
         this.titleSettingsButton = mkBtn('Settings', 'settings');
         this.titleBackButton = mkBtn('← Back', 'featured');
@@ -1476,10 +1479,9 @@ export class Overlays {
         const view = this.titleView || 'featured';
         const show = (obj, on) => obj?.setVisible?.(on);
         for (const obj of this.heroObjects()) show(obj, view === 'featured');
-        show(this.titleMoreButton, view === 'featured');
         show(this.titleCampaignButton, view === 'featured');
-        show(this.titleSettingsButton, view === 'featured');
-        show(this.titleBackButton, view !== 'featured');
+        show(this.titleSettingsButton, view === 'featured' || view === 'campaign');
+        show(this.titleBackButton, view !== 'campaign');
         show(this.titleSettingsHeader, view === 'settings');
         show(this.titleNewsHeader, view === 'stories');
         for (const row of this.titleNewsRows || []) show(row, view === 'stories');
@@ -2430,7 +2432,7 @@ export class Overlays {
             this.titleMoreButton,
             this.titleCampaignButton,
             this.titleSettingsButton,
-        ].filter(Boolean);
+        ].filter((button) => button && button.visible !== false);
         if (btns.length === 0) {
             return;
         }
@@ -2461,7 +2463,7 @@ export class Overlays {
         const panelTop = afterHeader + 8;
         const { w, h } = this.heroSize(metrics);
         const frame = { x: centerX - w / 2, y: panelTop, w, h, centerX, bottom: panelTop + h };
-        const view = this.titleView || 'featured';
+        const view = this.titleView || 'campaign';
         if (view === 'featured') {
             frame.bottom = this.layoutHeroCard(centerX, panelTop, metrics).bottom;
         } else {
@@ -2472,7 +2474,8 @@ export class Overlays {
         }
         if (this.titleBackButton)
             this.titleBackButton.setPosition(frame.x + frame.w - 52, frame.y + 20);
-        if (view === 'featured') this.layoutSecondaryRow(centerX, frame.bottom + 30, metrics);
+        if (view === 'featured' || view === 'campaign')
+            this.layoutSecondaryRow(centerX, frame.bottom + 30, metrics);
         this.applyTitleView();
     }
 
@@ -2755,10 +2758,10 @@ export class Overlays {
         if (!this.scene.awaitingStart) {
             return false;
         }
-        const view = this.titleView || 'featured';
+        const view = this.titleView || 'campaign';
         if (view === 'settings') {
             if (menu.confirm) {
-                this.setTitleView('featured');
+                this.setTitleView('campaign');
                 return true;
             }
             if (menu.down) {
@@ -2776,10 +2779,10 @@ export class Overlays {
             return false;
         }
         if (menu.back) {
-            if (view === 'featured') {
+            if (view === 'campaign') {
                 return false;
             }
-            this.setTitleView('featured');
+            this.setTitleView('campaign');
             return true;
         }
         if (view === 'stories') {
@@ -2811,7 +2814,7 @@ export class Overlays {
     }
 
     cycleTitleView(direction) {
-        const order = ['featured', 'stories', 'campaign', 'settings'];
+        const order = ['campaign', 'settings'];
         const current = order.indexOf(this.titleView);
         const next = order[(current + direction + order.length) % order.length] || 'featured';
         this.setTitleView(next);
@@ -2958,7 +2961,7 @@ export class Overlays {
         this.titleStageChicken = null;
         this.titleStageEnemy = null;
         this.titleStageCrown = null;
-        this.titleView = 'featured';
+        this.titleView = 'campaign';
         this.titleSubtitle = null;
         this.titlePrompt = null;
         this.titleControls = null;

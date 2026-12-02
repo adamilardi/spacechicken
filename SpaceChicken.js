@@ -845,8 +845,8 @@ export class SpaceChicken extends Phaser.Scene {
     }
 
     // Phaser dispatches a bound button's own `pointerup` before this scene
-    // handler for the same release. View buttons (More stories / Campaign /
-    // Settings / Back) hide themselves inside that first dispatch via
+    // handler for the same release. View buttons (Campaign / Settings /
+    // Back) hide themselves inside that first dispatch via
     // setTitleView, so a hit test at pointerup time no longer sees them and
     // the release would fall through to the title start. Snapshot the press
     // and the visible buttons while the button is still visible at
@@ -935,7 +935,7 @@ export class SpaceChicken extends Phaser.Scene {
             return;
         }
         this.titleStartFired = true;
-        const view = this.uiManager?.overlays?.titleView || 'featured';
+        const view = this.uiManager?.overlays?.titleView || 'campaign';
         if (view === 'campaign') {
             this.startSelectedLevel();
         } else if (view === 'featured') {
@@ -2310,7 +2310,7 @@ export class SpaceChicken extends Phaser.Scene {
             const isGrounded = this.updateGroundedState();
             this.updatePlayerAnimation(isGrounded);
         }
-        const view = this.uiManager?.overlays?.titleView || 'featured';
+        const view = this.uiManager?.overlays?.titleView || 'campaign';
         const left = this.titleSelectLeft(inputState);
         const right = this.titleSelectRight(inputState);
         if (view === 'campaign') {

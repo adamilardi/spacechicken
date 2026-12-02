@@ -152,15 +152,19 @@ async function handleGet(request, env) {
         .sort((a, b) => a - b);
     const totalPlayMs = playTimes.reduce((sum, value) => sum + value, 0);
     const levels = {};
+    let totalCompletions = 0;
     for (const row of levelResult?.results || []) {
+        const completions = Number(row.completions) || 0;
+        totalCompletions += completions;
         levels[row.level] = {
             starts: Number(row.starts) || 0,
-            completions: Number(row.completions) || 0,
+            completions,
             avgMs: row.avg_ms == null ? null : Math.round(Number(row.avg_ms)),
             avgDeaths: row.avg_deaths == null ? null : Math.round(Number(row.avg_deaths) * 10) / 10,
             deaths: Number(row.deaths) || 0,
         };
     }
+    const sessions = Number(sessionsResult?.results?.[0]?.sessions) || 0;
     const deathsByKind = {};
     for (const row of deathKindResult?.results || []) {
         deathsByKind[row.kind || 'unknown'] = Number(row.deaths) || 0;
@@ -173,8 +177,10 @@ async function handleGet(request, env) {
     return jsonResponse(request, {
         days,
         from,
-        sessions: Number(sessionsResult?.results?.[0]?.sessions) || 0,
+        sessions,
         sessionsWithPlay: playTimes.length,
+        totalCompletions,
+        avgLevelsPerSession: sessions ? Math.round((totalCompletions / sessions) * 10) / 10 : 0,
         totalPlayMs,
         avgSessionMs: playTimes.length ? Math.round(totalPlayMs / playTimes.length) : 0,
         medianSessionMs: playTimes.length ? playTimes[Math.floor(playTimes.length / 2)] : 0,

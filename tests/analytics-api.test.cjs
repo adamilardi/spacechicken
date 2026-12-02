@@ -163,6 +163,8 @@ test('analytics api aggregates stats for the dashboard', async () => {
     assert.equal(payload.days, 7);
     assert.equal(payload.sessions, 5);
     assert.equal(payload.sessionsWithPlay, 2);
+    assert.equal(payload.totalCompletions, 3);
+    assert.equal(payload.avgLevelsPerSession, 0.6);
     assert.equal(payload.totalPlayMs, 180000);
     assert.equal(payload.avgSessionMs, 90000);
     assert.equal(payload.medianSessionMs, 120000);

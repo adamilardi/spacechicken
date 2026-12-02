@@ -2335,7 +2335,7 @@ test('keyboard arrows, Enter and Escape drive title menus', async () => {
     }
 });
 
-test('title views cycle and story rows start from menu input', async () => {
+test('title views cycle between campaign and settings', async () => {
     const { Overlays } = await importModule('Overlays.js');
     const { NEWS_LEVEL_IDS } = await importModule('levels/index.js');
     const starts = [];
@@ -2360,42 +2360,41 @@ test('title views cycle and story rows start from menu input', async () => {
             this.fill = fill;
         },
     }));
-    // Featured: up/down cycle views, confirm starts the feature.
-    overlays.titleView = 'featured';
-    assert.equal(overlays.handleMenuInput({ menu: { down: true } }), true);
-    assert.equal(overlays.titleView, 'stories');
-    assert.equal(overlays.handleMenuInput({ menu: { back: true } }), true);
-    assert.equal(overlays.titleView, 'featured');
-    assert.equal(overlays.handleMenuInput({ menu: { up: true } }), true);
-    assert.equal(overlays.titleView, 'settings');
-    overlays.titleView = 'featured';
-    assert.equal(overlays.handleMenuInput({ menu: { confirm: true } }), true);
-    assert.deepEqual(starts, ['featured']);
-    // Campaign: up/down cycle views, confirm starts the selection.
+    // Campaign is the landing: up/down cycle to settings, confirm starts.
     overlays.titleView = 'campaign';
     assert.equal(overlays.handleMenuInput({ menu: { down: true } }), true);
     assert.equal(overlays.titleView, 'settings');
     overlays.titleView = 'campaign';
     assert.equal(overlays.handleMenuInput({ menu: { up: true } }), true);
-    assert.equal(overlays.titleView, 'stories');
+    assert.equal(overlays.titleView, 'settings');
     overlays.titleView = 'campaign';
     assert.equal(overlays.handleMenuInput({ menu: { confirm: true } }), true);
-    assert.deepEqual(starts, ['featured', 'campaign']);
-    // Stories: up/down move the row highlight, confirm starts that row.
+    assert.deepEqual(starts, ['campaign']);
+    // Back on the landing does nothing; back elsewhere returns to campaign.
+    assert.equal(overlays.handleMenuInput({ menu: { back: true } }), false);
+    assert.equal(overlays.titleView, 'campaign');
+    overlays.titleView = 'settings';
+    assert.equal(overlays.handleMenuInput({ menu: { confirm: true } }), true);
+    assert.equal(overlays.titleView, 'campaign');
+    // Stories still work when reached programmatically: up/down move the
+    // row highlight, confirm starts that row, back returns to campaign.
     overlays.titleView = 'stories';
     overlays.titleHeroIndex = 0;
     assert.equal(overlays.handleMenuInput({ menu: { down: true } }), true);
     assert.equal(overlays.titleHeroIndex, 1);
     assert.equal(overlays.titleView, 'stories');
     assert.equal(overlays.handleMenuInput({ menu: { confirm: true } }), true);
-    assert.deepEqual(starts, ['featured', 'campaign', NEWS_LEVEL_IDS[1]]);
+    assert.deepEqual(starts, ['campaign', NEWS_LEVEL_IDS[1]]);
     assert.equal(overlays.titleNewsRows[1].background, '#8c1d18');
     assert.equal(overlays.titleNewsRows[1].fill, '#ffe566');
     assert.equal(overlays.titleNewsRows[0].background, '#14283e');
     assert.equal(overlays.titleNewsRows[0].fill, '#ffffff');
-    // Back always returns to the featured view.
     assert.equal(overlays.handleMenuInput({ menu: { back: true } }), true);
-    assert.equal(overlays.titleView, 'featured');
+    assert.equal(overlays.titleView, 'campaign');
+    // Featured confirm still starts the feature when set programmatically.
+    overlays.titleView = 'featured';
+    assert.equal(overlays.handleMenuInput({ menu: { confirm: true } }), true);
+    assert.deepEqual(starts, ['campaign', NEWS_LEVEL_IDS[1], 'featured']);
 });
 
 test('title secondary row shrinks to fit narrow portrait screens', async () => {
@@ -2559,6 +2558,8 @@ test('short landscape title keeps a compact real hero at 844x390', async () => {
 
     const { w: heroW, h: heroH } = overlays.heroSize(metrics);
     assert.ok(heroH >= 190, `compact hero stays real (h=${heroH})`);
+    // The hero still renders when the featured view is set programmatically.
+    overlays.titleView = 'featured';
     overlays.placeTitleCluster(422, metrics);
 
     const heroX = 422 - heroW / 2;
@@ -2580,11 +2581,7 @@ test('short landscape title keeps a compact real hero at 844x390', async () => {
     assert.equal(play.visible, true);
     assert.ok(play.y - play.displayHeight / 2 >= overlays.titleHeroMechanic.y);
     assert.ok(play.y + play.displayHeight / 2 <= heroTop + heroH);
-    for (const b of [
-        overlays.titleMoreButton,
-        overlays.titleCampaignButton,
-        overlays.titleSettingsButton,
-    ]) {
+    for (const b of [overlays.titleCampaignButton, overlays.titleSettingsButton]) {
         assert.equal(b.visible, true);
         assert.ok(b.y + b.displayHeight / 2 <= 390, 'secondary action on-screen');
     }
@@ -4072,8 +4069,8 @@ test('title start consumes the first press without jumping', async () => {
     scene.jumpRequested = false;
     scene.muteKey = null;
     scene.physics = { world: { isPaused: false } };
-    // Issue #8: the first press now launches the featured story, still
-    // without jumping. Campaign remains available from its own view.
+    // Issue #8: a first press from the featured view launches the story,
+    // still without jumping. Campaign is the default landing.
     let launched = null;
     scene.uiManager = {
         updateGamepadStatus() {},

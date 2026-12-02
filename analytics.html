@@ -173,6 +173,14 @@
                     <div class="value" id="stat-played">–</div>
                     <div class="label">Sessions that played</div>
                 </div>
+                <div class="card">
+                    <div class="value" id="stat-levels">–</div>
+                    <div class="label">Levels finished</div>
+                </div>
+                <div class="card">
+                    <div class="value" id="stat-levels-avg">–</div>
+                    <div class="label">Avg levels / session</div>
+                </div>
             </div>
             <section>
                 <h2>Levels</h2>
@@ -264,6 +272,9 @@
                     payload.medianSessionMs
                 );
                 document.getElementById('stat-played').textContent = payload.sessionsWithPlay;
+                document.getElementById('stat-levels').textContent = payload.totalCompletions ?? 0;
+                document.getElementById('stat-levels-avg').textContent =
+                    payload.avgLevelsPerSession ?? 0;
 
                 const levelIds = Object.keys(payload.levels || {})
                     .map(Number)
