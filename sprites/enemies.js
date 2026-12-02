@@ -207,6 +207,119 @@ export function paintCandleSlam(ctx) {
     ctx.fill();
 }
 
+export function paintPlatebearer(ctx) {
+    ctx.fillStyle = '#1a3a66';
+    ctx.fillRect(14, 40, 6, 7);
+    ctx.fillRect(24, 40, 6, 7);
+    ctx.fillStyle = '#6e8eae';
+    ctx.fillRect(16, 10, 20, 30);
+    ctx.fillStyle = '#8fb0cc';
+    ctx.fillRect(18, 12, 4, 26);
+    ctx.fillStyle = '#143052';
+    ctx.fillRect(8, 18, 10, 16);
+    ctx.fillStyle = '#67e8ee';
+    ctx.beginPath();
+    ctx.arc(26, 16, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8fdff';
+    ctx.beginPath();
+    ctx.arc(25, 15, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintLobber(ctx) {
+    ctx.strokeStyle = '#3a2410';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(24, 28);
+    ctx.lineTo(10, 44);
+    ctx.moveTo(24, 28);
+    ctx.lineTo(24, 44);
+    ctx.moveTo(24, 28);
+    ctx.lineTo(38, 44);
+    ctx.stroke();
+    ctx.fillStyle = '#c98412';
+    ctx.beginPath();
+    ctx.ellipse(24, 22, 14, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd23c';
+    ctx.beginPath();
+    ctx.ellipse(24, 20, 11, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5a3a10';
+    ctx.beginPath();
+    ctx.ellipse(24, 20, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintLobBlob(ctx) {
+    ctx.fillStyle = '#ffd23c';
+    ctx.beginPath();
+    ctx.arc(8, 8, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff4c4';
+    ctx.beginPath();
+    ctx.arc(6, 6, 2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintHangtick(ctx) {
+    ctx.strokeStyle = '#d63c8c';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(16, 2);
+    ctx.lineTo(16, 14);
+    ctx.stroke();
+    ctx.fillStyle = '#d63c8c';
+    ctx.beginPath();
+    ctx.moveTo(16, 40);
+    ctx.quadraticCurveTo(30, 22, 16, 12);
+    ctx.quadraticCurveTo(2, 22, 16, 40);
+    ctx.fill();
+    ctx.fillStyle = '#67e8ee';
+    ctx.beginPath();
+    ctx.arc(18, 24, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#102028';
+    ctx.beginPath();
+    ctx.arc(19, 24, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintRailcart(ctx) {
+    ctx.fillStyle = '#5a4030';
+    ctx.fillRect(6, 6, 52, 4);
+    ctx.fillStyle = '#c45a28';
+    ctx.fillRect(12, 14, 40, 16);
+    ctx.fillStyle = '#8a3414';
+    ctx.fillRect(14, 16, 36, 4);
+    ctx.fillStyle = '#3a2418';
+    ctx.fillRect(30, 28, 4, 8);
+    ctx.fillStyle = '#67ff9a';
+    ctx.beginPath();
+    ctx.arc(44, 20, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3a2418';
+    ctx.beginPath();
+    ctx.arc(20, 34, 5, 0, Math.PI * 2);
+    ctx.arc(44, 34, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d7a15a';
+    ctx.beginPath();
+    ctx.arc(20, 34, 2, 0, Math.PI * 2);
+    ctx.arc(44, 34, 2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintRailShot(ctx) {
+    ctx.fillStyle = '#ffb15a';
+    ctx.fillRect(2, 1, 4, 14);
+    ctx.fillStyle = '#fff4c4';
+    ctx.fillRect(3, 2, 2, 4);
+}
+
 export function paintBoarder(ctx) {
     ctx.fillStyle = '#1d8a45';
     ctx.fillRect(12, 22, 16, 16);
@@ -1327,5 +1440,11 @@ export const ENEMY_SPRITES = [
     ['hiveBrute', 56, 48, paintHiveBrute],
     ['gnawer', 40, 48, paintGnawer],
     ['spireWarden', 40, 56, paintSpireWarden],
+    ['platebearer', 40, 48, paintPlatebearer],
+    ['lobber', 48, 48, paintLobber],
+    ['lobBlob', 16, 16, paintLobBlob],
+    ['hangtick', 32, 48, paintHangtick],
+    ['railcart', 64, 40, paintRailcart],
+    ['railShot', 8, 16, paintRailShot],
     ['voltOrb', 48, 48, paintVoltOrb],
 ];

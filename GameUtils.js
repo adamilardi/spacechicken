@@ -95,6 +95,21 @@ export function applyHardModeConfig(config, mults) {
                       }
                     : config.sweep,
             };
+        case 'lobber':
+            return { ...config, interval: harden(config.interval, mults.INTERVAL_MULT) };
+        case 'railcart':
+            return {
+                ...config,
+                interval: harden(config.interval, mults.INTERVAL_MULT),
+                patrol: config.patrol
+                    ? {
+                          ...config.patrol,
+                          duration: harden(config.patrol.duration, mults.PATROL_MULT),
+                      }
+                    : config.patrol,
+            };
+        case 'hangtick':
+            return { ...config, sitMs: harden(config.sitMs, mults.INTERVAL_MULT) };
         case 'drone':
         case 'rover':
         case 'roller':
@@ -138,6 +153,24 @@ export function jumpCutVelocity(velocityY, fullVelocity, multiplier) {
     }
     const cut = fullVelocity * multiplier;
     return velocityY < cut ? cut : velocityY;
+}
+
+// A platebearer faces its target. Chest shots from that side spark off
+// the plate. A bolt from overhead or into the feet gets through.
+export function plateBlocksBolt(bolt, alien) {
+    if (!alien?.plateShield || alien.defeated || !bolt) {
+        return false;
+    }
+    const vx = bolt.body?.velocity?.x ?? bolt.vx ?? 0;
+    const vy = bolt.body?.velocity?.y ?? bolt.vy ?? 0;
+    if (vx === 0) {
+        return false;
+    }
+    const facingLeft = Boolean(alien.flipX);
+    const intoPlate = facingLeft ? vx > 0 : vx < 0;
+    const overhead = bolt.y < alien.y - 12 || (vy > 0 && bolt.y < alien.y);
+    const feet = bolt.y > alien.y + 10;
+    return intoPlate && !overhead && !feet;
 }
 
 export function canBonkFromAbove(chicken, hazard, minFallSpeed = 30) {
@@ -271,8 +304,9 @@ export function addLoopingTween(tweens, target, config) {
 }
 
 // Player arsenal. The space phaser is the default everywhere; each contra
-// level unlocks one more gun. Guns share cooldown, pool, range, and the
-// boarders-only hit rule — they differ in coverage shape, Contra-style.
+// level unlocks one more gun. Guns share cooldown, pool, and range. Bolts
+// damage boarders, bosses, and hazards marked shootable. They differ in
+// coverage shape, Contra-style.
 export const WEAPON_DEFS = Object.freeze({
     phaser: Object.freeze({
         id: 'phaser',

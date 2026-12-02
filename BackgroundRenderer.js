@@ -8,6 +8,10 @@ import {
     renderFacilityBackground,
 } from './backgrounds/facility.js';
 import { createFoundryBackgroundLayout, renderFoundryBackground } from './backgrounds/foundry.js';
+import {
+    createGlassfarmBackgroundLayout,
+    renderGlassfarmBackground,
+} from './backgrounds/glassfarm.js';
 import { createHarborBackgroundLayout, renderHarborBackground } from './backgrounds/harbor.js';
 import { createHiveBackgroundLayout, renderHiveBackground } from './backgrounds/hive.js';
 import { createIssBackgroundLayout, renderIssBackground } from './backgrounds/iss.js';
@@ -28,6 +32,7 @@ const BIOME_LAYOUTS = {
     colony: createColonyBackgroundLayout,
     facility: createFacilityBackgroundLayout,
     foundry: createFoundryBackgroundLayout,
+    glassfarm: createGlassfarmBackgroundLayout,
     harbor: createHarborBackgroundLayout,
     hive: createHiveBackgroundLayout,
     iss: createIssBackgroundLayout,
@@ -45,6 +50,7 @@ const BIOME_RENDERERS = {
     colony: renderColonyBackground,
     facility: renderFacilityBackground,
     foundry: renderFoundryBackground,
+    glassfarm: renderGlassfarmBackground,
     harbor: renderHarborBackground,
     hive: renderHiveBackground,
     iss: renderIssBackground,

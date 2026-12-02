@@ -41,6 +41,12 @@ function textureForDynamic(entry) {
             return 'bearRaider';
         case 'shrike':
             return 'shrike';
+        case 'lobber':
+            return 'lobber';
+        case 'hangtick':
+            return 'hangtick';
+        case 'railcart':
+            return 'railcart';
         default:
             return 'rock';
     }

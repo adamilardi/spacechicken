@@ -4,6 +4,7 @@ export function spawn(builder, group, config) {
         return null;
     }
     alien.shootable = true;
+    alien.plateShield = config.plateShield === true;
     alien.crownGuard = config.crownGuard === true;
     alien.homeX = config.x;
     alien.homeY = config.y;

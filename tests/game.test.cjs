@@ -524,7 +524,7 @@ test('level configuration exposes every playable level', async () => {
     assert.equal(new LevelConfig(5).background.type, 'facility');
     assert.equal(new LevelConfig(6).background.type, 'mars');
     assert.equal(new LevelConfig(7).background.type, 'iss');
-    assert.equal(new LevelConfig(8).background.type, 'colony');
+    assert.equal(new LevelConfig(8).background.type, 'glassfarm');
     assert.equal(new LevelConfig(9).background.type, 'hive');
     assert.equal(new LevelConfig(10).background.type, 'spire');
     assert.equal(new LevelConfig(11).background.type, 'bastion');
@@ -567,7 +567,7 @@ test('level configuration exposes every playable level', async () => {
     );
     assert.deepEqual(
         colonyBoarders.map((hazard) => hazard.wave),
-        [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9]
+        [1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9]
     );
     // The Broodmother boss guards the crown independently of route waves.
     const colonyBosses = new LevelConfig(8).hazards.dynamic.filter(

@@ -4,6 +4,7 @@ import {
     activeWeaponId,
     aimVector,
     nextWeaponId,
+    plateBlocksBolt,
     tempGunMsLeft,
     weaponsForLevel,
 } from './GameUtils.js';
@@ -41,6 +42,15 @@ export class CombatSystem {
                 scene.phaserBolts,
                 scene.bossesGroup,
                 this.phaserHitsBoss,
+                null,
+                this
+            );
+        }
+        if (scene.dynamicHazardsGroup) {
+            scene.physics.add.overlap(
+                scene.phaserBolts,
+                scene.dynamicHazardsGroup,
+                this.phaserHitsShootable,
                 null,
                 this
             );
@@ -407,20 +417,49 @@ export class CombatSystem {
         scene.damageBoss(boss);
     }
 
+    phaserHitsShootable(bolt, hazard) {
+        if (!hazard?.shootable || hazard.defeated || hazard.active === false) {
+            return;
+        }
+        const scene = this.scene;
+        this.consumeBolt(bolt, false);
+        if (bolt?.x != null && bolt?.y != null) {
+            scene.effectsManager?.emitPhaserImpact?.(bolt.x, bolt.y);
+        }
+        hazard.defeated = true;
+        scene.tweens?.killTweensOf?.(hazard);
+        hazard.destroy?.();
+    }
+
+    consumeBolt(bolt, piercing) {
+        if (!piercing) {
+            this.recycleBolt(bolt);
+            return;
+        }
+        bolt.pierceLeft -= 1;
+        if (bolt.pierceLeft <= 0) {
+            this.recycleBolt(bolt);
+        }
+    }
+
     phaserHitsBoarder(bolt, alien) {
         const scene = this.scene;
         const impactX = bolt?.x ?? alien?.x;
         const impactY = bolt?.y ?? alien?.y;
+        if (plateBlocksBolt(bolt, alien)) {
+            this.recycleBolt(bolt);
+            if (impactX != null && impactY != null) {
+                scene.effectsManager?.emitPhaserImpact?.(impactX, impactY);
+            }
+            return;
+        }
         const piercing = (bolt?.pierceLeft || 0) > 0;
         if (!piercing) {
-            this.recycleBolt(bolt);
+            this.consumeBolt(bolt, false);
         } else if (alien?.defeated) {
             return;
         } else {
-            bolt.pierceLeft -= 1;
-            if (bolt.pierceLeft <= 0) {
-                this.recycleBolt(bolt);
-            }
+            this.consumeBolt(bolt, true);
         }
         if (impactX != null && impactY != null) {
             scene.effectsManager?.emitPhaserImpact?.(impactX, impactY);

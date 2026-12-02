@@ -11,6 +11,9 @@ import { spawn as spawnBoarder } from './boarder.js';
 import { spawn as spawnBoss } from './boss.js';
 import { spawn as spawnBearRaider } from './bear-raider.js';
 import { spawn as spawnShrike } from './shrike.js';
+import { spawn as spawnLobber } from './lobber.js';
+import { spawn as spawnHangtick } from './hangtick.js';
+import { spawn as spawnRailcart } from './railcart.js';
 import { spawn as spawnGeneric } from './generic.js';
 
 const DYNAMIC_SPAWNERS = {
@@ -26,6 +29,9 @@ const DYNAMIC_SPAWNERS = {
     boss: spawnBoss,
     bearRaider: spawnBearRaider,
     shrike: spawnShrike,
+    lobber: spawnLobber,
+    hangtick: spawnHangtick,
+    railcart: spawnRailcart,
 };
 
 export const spawners = {
