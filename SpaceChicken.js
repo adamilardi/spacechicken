@@ -37,6 +37,7 @@ import {
     weaponsForLevel,
     WEAPON_DEFS,
 } from './GameUtils.js';
+import { hideLoadingScreen, updateLoadingProgress } from './LoadingScreen.js';
 
 const NEWS_PLATES = {
     17: 'tickerBg',
@@ -143,10 +144,10 @@ function motionDirection(vx, vy) {
 
 // eslint-disable-next-line complexity
 function listGroupBodies(group, now = 0, defaults = {}, timeScale = 1) {
-    // getChildren() in both Phaser 3 and 4; group.children.entries died
-    // with Struct.Set in v4 (native Set has no .entries array). The
-    // .children guard matters: on a destroyed group the method survives
-    // but Array.from(undefined) throws inside Phaser.
+    // getChildren() is the supported accessor; group.children is a native
+    // Set with no .entries array. The .children guard matters: on a
+    // destroyed group the method survives but Array.from(undefined)
+    // throws inside Phaser.
     const entries =
         group && group.children && typeof group.getChildren === 'function'
             ? group.getChildren()
@@ -420,6 +421,9 @@ export class SpaceChicken extends Phaser.Scene {
     }
 
     preload() {
+        if (this.load?.on) {
+            this.load.on('progress', (value) => updateLoadingProgress(value, 'Loading art'));
+        }
         for (const [key, url] of NEWS_ASSETS) {
             this.load.image(key, url);
         }
@@ -654,6 +658,7 @@ export class SpaceChicken extends Phaser.Scene {
         this.events.once('destroy', this.cleanup, this);
 
         this.startSession();
+        hideLoadingScreen();
     }
 
     // Camera state owned by the rig; forwarded so managers, bots, and

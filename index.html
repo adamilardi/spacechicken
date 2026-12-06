@@ -71,6 +71,84 @@
                 text-align: center;
                 padding: 0 16px;
             }
+            #loading-screen {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 14px;
+                padding: 0 24px;
+                background:
+                    radial-gradient(1px 1px at 12% 22%, #ffffff 100%, transparent 100%),
+                    radial-gradient(1px 1px at 28% 68%, #ffffff 100%, transparent 100%),
+                    radial-gradient(2px 2px at 44% 12%, #ffffff 100%, transparent 100%),
+                    radial-gradient(1px 1px at 63% 38%, #ffffff 100%, transparent 100%),
+                    radial-gradient(2px 2px at 78% 74%, #ffffff 100%, transparent 100%),
+                    radial-gradient(1px 1px at 88% 18%, #ffffff 100%, transparent 100%),
+                    radial-gradient(ellipse at 50% 120%, #0d1b2e 0%, #050914 55%, #000000 100%);
+                color: #fff8d6;
+                text-align: center;
+            }
+            #loading-screen h1 {
+                margin: 0;
+                font-size: clamp(28px, 7vw, 54px);
+                letter-spacing: 0.12em;
+                color: #ffe566;
+                text-shadow:
+                    0 0 18px rgba(255, 229, 102, 0.45),
+                    0 3px 0 #7a5c00;
+            }
+            #loading-screen p {
+                margin: 0;
+            }
+            .loading-tagline {
+                font-size: clamp(14px, 3.5vw, 18px);
+            }
+            .loading-dots::after {
+                display: inline-block;
+                width: 1.5em;
+                text-align: left;
+                content: '';
+                animation: loading-dots 1.2s steps(1) infinite;
+            }
+            @keyframes loading-dots {
+                0% {
+                    content: '';
+                }
+                25% {
+                    content: '.';
+                }
+                50% {
+                    content: '..';
+                }
+                75% {
+                    content: '...';
+                }
+            }
+            #loading-bar {
+                width: min(320px, 70vw);
+                height: 14px;
+                border: 1px solid #33415e;
+                border-radius: 8px;
+                background: #0d1b2e;
+                overflow: hidden;
+            }
+            #loading-bar-fill {
+                display: block;
+                width: 0%;
+                height: 100%;
+                border-radius: 8px;
+                background: linear-gradient(90deg, #ffb300, #ffe566);
+                transition: width 0.15s linear;
+            }
+            #loading-status {
+                min-height: 1.2em;
+                font-size: 14px;
+                color: #8ca9db;
+            }
             .game-button {
                 min-height: 44px;
                 padding: 10px 18px;
@@ -406,6 +484,14 @@
     </head>
     <body>
         <div id="phaser-game"></div>
+        <div id="loading-screen" role="status" aria-label="Space Chicken is loading">
+            <h1>SPACE CHICKEN</h1>
+            <p class="loading-tagline">
+                Warming up the jetpack<span class="loading-dots" aria-hidden="true"></span>
+            </p>
+            <div id="loading-bar" aria-hidden="true"><span id="loading-bar-fill"></span></div>
+            <p id="loading-status">Loading 0%</p>
+        </div>
         <button id="pause-button" class="game-button" aria-label="Pause game (Escape or P)">
             Ⅱ
         </button>
@@ -613,6 +699,7 @@
                 attachViewportSync(game, parent);
             } catch (error) {
                 console.error('Failed to initialize game:', error);
+                document.getElementById('loading-screen')?.remove();
                 const errorDiv = document.createElement('div');
                 errorDiv.className = 'error';
                 errorDiv.textContent = 'Space Chicken could not load. Please refresh to try again.';

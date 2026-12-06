@@ -5,7 +5,6 @@ This directory contains artifacts from before the major modular refactoring of S
 ## Contents
 
 - `game.js` — The original monolithic ~2,800 line single-file implementation (all game logic, sprites, UI, audio, levels in one file).
-- `pizza-game/` — An experimental / alternate "Pizza Game" prototype (separate Phaser scene, never integrated into the main Space Chicken experience).
 
 ## Current Active Code
 

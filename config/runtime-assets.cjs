@@ -158,6 +158,7 @@ const rootFiles = Object.freeze([
     'SpaceChicken.js',
     'SplitScreen.js',
     'PauseController.js',
+    'LoadingScreen.js',
 ]);
 
 const vendorFiles = Object.freeze({

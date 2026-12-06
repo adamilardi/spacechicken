@@ -3,8 +3,9 @@
 The opt-in implementation is now available: see [Fast bot simulation](FAST_SIMULATION.md).
 The measurements below describe the original exploratory benchmark.
 
-Measured locally on 2026-10-19 with installed Phaser 3.70.0 and Chromium,
-800×450 viewport, seed 42, levels 1/3/7, two repetitions per mode.
+Measured locally on 2026-10-19 with the then-current Phaser and Chromium,
+800×450 viewport, seed 42, levels 1/3/7, two repetitions per mode. The absolute
+numbers predate the Phaser 4 upgrade; treat them as historical.
 Raw measurements: [bot-throughput-results.json](bot-throughput-results.json).
 
 ## Findings
