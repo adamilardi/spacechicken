@@ -48,6 +48,7 @@ export class InputController {
         };
         this.gamepad = new GamepadController(scene);
         this.touch = new TouchController(scene);
+        this.keyWatch = new Map();
         this.numpadDown = (event) => this.forwardNumpadEvent(event, 'onDown');
         this.numpadUp = (event) => this.forwardNumpadEvent(event, 'onUp');
         scene.input?.keyboard?.on?.('keydown', this.numpadDown);
@@ -71,6 +72,50 @@ export class InputController {
     destroy() {
         this.scene.input?.keyboard?.off?.('keydown', this.numpadDown);
         this.scene.input?.keyboard?.off?.('keyup', this.numpadUp);
+    }
+
+    // A direction key whose keyup was lost without any focus change
+    // (wireless keyboard asleep mid-hold, driver hiccup) stays isDown
+    // forever. Healthy held keys keep receiving OS auto-repeat, which
+    // Phaser counts in key.repeats; a key that demonstrably repeats and
+    // then goes silent for 3s while still down has lost its keyup.
+    // Keyboards that never repeat never arm the watch, so a legitimately
+    // held key there is never second-guessed.
+    watchStuckKeys(scene) {
+        const now = scene.getGameTime?.() || 0;
+        const keys = [
+            scene.cursors?.left,
+            scene.cursors?.right,
+            scene.wasd?.A,
+            scene.wasd?.D,
+            scene.player2Keys?.left,
+            scene.player2Keys?.right,
+        ];
+        for (const key of keys) {
+            if (!key || typeof key.isDown !== 'boolean') {
+                continue;
+            }
+            const repeats = key.repeats || 0;
+            let watch = this.keyWatch.get(key);
+            if (!watch) {
+                watch = { repeats, lastAdvanceAt: now, armed: repeats > 2 };
+                this.keyWatch.set(key, watch);
+            }
+            if (!key.isDown) {
+                watch.repeats = repeats;
+                watch.lastAdvanceAt = now;
+                if (repeats > 2) watch.armed = true;
+                continue;
+            }
+            if (repeats !== watch.repeats) {
+                watch.repeats = repeats;
+                watch.lastAdvanceAt = now;
+                if (repeats > 2) watch.armed = true;
+            } else if (watch.armed && now - watch.lastAdvanceAt > 3000) {
+                key.reset?.();
+                watch.lastAdvanceAt = now;
+            }
+        }
     }
 
     get targets() {
@@ -113,6 +158,7 @@ export class InputController {
         // Reuse the state object while clearing every frame's transient input.
         const state = Object.assign(this.state, INPUT_STATE_DEFAULTS);
         state.menu = {};
+        this.watchStuckKeys(scene);
         this.pollJumpKeys(scene, state);
         this.pollCoopMode(scene, state);
 

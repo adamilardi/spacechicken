@@ -303,6 +303,136 @@ test('pause clears held touch actions and jump buffers without stealing text inp
     assert.equal(window.listenerCount('keydown'), 0);
 });
 
+test('blur and hidden clear held inputs even when pause does not engage', async (t) => {
+    const { attachPauseControls } = await import('../PauseController.js');
+    const button = element();
+    const dialog = element();
+    const resume = element();
+    const window = element();
+    const document = Object.assign(element(), {
+        hidden: false,
+        getElementById: (id) =>
+            ({ 'pause-button': button, 'pause-dialog': dialog, 'resume-button': resume })[id],
+    });
+    replaceGlobal(t, 'window', window);
+    replaceGlobal(t, 'document', document);
+    replaceGlobal(t, 'navigator', { getGamepads: () => [] });
+    let resetKeys = 0;
+    let pointerResets = 0;
+    let pauses = 0;
+    const scene = Object.assign(sceneForInput(), {
+        isTransitioning: true,
+        leftPressed: true,
+        rightPressed: true,
+        scene: {
+            pause() {
+                pauses++;
+            },
+            resume() {},
+        },
+        input: {
+            keyboard: {
+                resetKeys() {
+                    resetKeys++;
+                },
+            },
+            manager: {
+                pointers: [
+                    {
+                        reset() {
+                            pointerResets++;
+                        },
+                    },
+                ],
+            },
+        },
+    });
+    const game = {
+        scene: { getScenes: () => [scene] },
+        sound: {},
+        canvas: element(),
+        events: new EventEmitter(),
+    };
+    attachPauseControls(game);
+    // Blur mid-transition: pause must not engage, but a key released while
+    // unfocused must not stay held forever.
+    window.emit('blur');
+    assert.ok(!dialog.open, 'pause dialog does not engage mid-transition');
+    assert.equal(pauses, 0);
+    assert.ok(resetKeys >= 1, 'keys cleared on blur');
+    assert.equal(scene.leftPressed, false);
+    assert.equal(scene.rightPressed, false);
+    assert.ok(pointerResets >= 1, 'pointers cleared on blur');
+    // Tab hidden without a window blur (mobile tab switch, screen lock):
+    // the visibility signal alone must clear held inputs the same way.
+    scene.leftPressed = true;
+    document.hidden = true;
+    document.emit('visibilitychange');
+    assert.equal(scene.leftPressed, false);
+    assert.ok(resetKeys >= 2, 'keys cleared on hidden');
+    // Focus returning after a steal that never fired blur (address bar,
+    // OS menu, wireless keyboard waking) also sweeps held inputs.
+    scene.leftPressed = true;
+    window.emit('focus');
+    assert.equal(scene.leftPressed, false);
+    assert.ok(resetKeys >= 3, 'keys cleared on focus return');
+    game.events.emit('destroy');
+});
+
+test('a held direction key whose auto-repeat stalls gets reset', async (t) => {
+    const { InputController } = await import('../InputController.js');
+    replaceGlobal(t, 'navigator', { getGamepads: () => [] });
+    let now = 0;
+    const scene = sceneForInput();
+    scene.getGameTime = () => now;
+    const stuck = {
+        isDown: true,
+        repeats: 5,
+        resets: 0,
+        reset() {
+            this.isDown = false;
+            this.resets++;
+        },
+    };
+    const healthy = {
+        isDown: true,
+        repeats: 5,
+        resets: 0,
+        reset() {
+            this.isDown = false;
+            this.resets++;
+        },
+    };
+    const silent = {
+        isDown: true,
+        repeats: 0,
+        resets: 0,
+        reset() {
+            this.isDown = false;
+            this.resets++;
+        },
+    };
+    scene.cursors.left = stuck;
+    scene.cursors.right = healthy;
+    scene.wasd.A = silent;
+    const controller = new InputController(scene);
+    controller.poll();
+    assert.equal(stuck.resets, 0);
+    now = 1000;
+    healthy.repeats = 9; // auto-repeat still arriving: alive keyboard
+    controller.poll();
+    assert.equal(stuck.resets, 0, 'one silent second is not proof yet');
+    now = 3500;
+    controller.poll();
+    assert.equal(stuck.resets, 1, 'lost keyup with stalled repeats resets');
+    assert.equal(stuck.isDown, false);
+    assert.equal(healthy.resets, 0, 'healthy held key is untouched');
+    now = 12000;
+    controller.poll();
+    assert.equal(silent.resets, 0, 'a keyboard that never repeats is never second-guessed');
+    assert.equal(silent.isDown, true);
+});
+
 test('gamepad deadzones and opposing directions are consistent', async (t) => {
     const { InputController } = await import('../InputController.js');
     const gamepad = pad('directions');

@@ -9,21 +9,36 @@ export function attachPauseControls(game) {
     let pausedAt = 0;
     let pausedPadHeld = true;
 
+    // A key released while the window is unfocused never delivers its
+    // keyup, and a cancelled touch never delivers pointerup: without
+    // this sweep the direction latches held forever (stuck-left walks).
+    // Runs even when the pause itself does not engage (transitions,
+    // title, game-over), where blur/hidden previously left keys held.
+    function clearHeldInputs(scene) {
+        if (!scene) {
+            return;
+        }
+        scene.input?.keyboard?.resetKeys?.();
+        for (const pointer of scene.input?.manager?.pointers || []) {
+            pointer.reset?.();
+        }
+        scene.leftPressed = false;
+        scene.rightPressed = false;
+        scene.jumpRequested = false;
+    }
+
     function pause() {
         const scene = game.scene.getScenes(true)[0];
-        if (
-            !scene ||
-            scene.awaitingStart ||
-            scene.gameOver ||
-            scene.isTransitioning ||
-            pausedScene
-        ) {
+        if (!scene) {
+            return;
+        }
+        clearHeldInputs(scene);
+        if (scene.awaitingStart || scene.gameOver || scene.isTransitioning || pausedScene) {
             return;
         }
         pausedScene = scene;
         pausedAt = performance.now();
         pausedPadHeld = true;
-        scene.input.keyboard.resetKeys();
         scene.jumpRequested = false;
         scene.scene.pause();
         game.sound.context?.suspend()?.catch(() => {});
@@ -91,8 +106,19 @@ export function attachPauseControls(game) {
         else pause();
     }
 
+    function onFocus() {
+        // Focus can return after a steal that never fired blur (address
+        // bar, OS menu, keyboard waking): sweep again so nothing latches.
+        clearHeldInputs(game.scene.getScenes(true)[0]);
+    }
+
     function onVisibility() {
-        if (document.hidden) pause();
+        if (document.hidden) {
+            // Hidden without a window blur (mobile tab switch, screen
+            // lock): clear held inputs here too, not only via pause().
+            clearHeldInputs(game.scene.getScenes(true)[0]);
+            pause();
+        }
     }
 
     function onCancel(event) {
@@ -128,6 +154,7 @@ export function attachPauseControls(game) {
     window.addEventListener('keydown', onKey);
     window.addEventListener('space-chicken-gamepad-start', onGamepadStart);
     window.addEventListener('blur', pause);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
     game.events.once('destroy', () => {
         game.events.off('poststep', syncButton);
@@ -137,6 +164,7 @@ export function attachPauseControls(game) {
         window.removeEventListener('keydown', onKey);
         window.removeEventListener('space-chicken-gamepad-start', onGamepadStart);
         window.removeEventListener('blur', pause);
+        window.removeEventListener('focus', onFocus);
         document.removeEventListener('visibilitychange', onVisibility);
         dialog.close();
     });
