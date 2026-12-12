@@ -46,15 +46,69 @@ export const JUMP_MODE_LABEL = Object.freeze({
 });
 
 // Difficulty: 'normal' is the intended experience; 'hard' remixes timers
-// and speeds via HARD_MODE. Anything unrecognized falls back to normal.
+// and speeds via HARD_MODE; 'chill' swaps one-hit deaths for a heart meter.
+// Anything unrecognized falls back to normal.
 export function normalizeDifficulty(value) {
-    return value === 'hard' ? 'hard' : 'normal';
+    return value === 'hard' || value === 'chill' ? value : 'normal';
 }
 
 export const DIFFICULTY_LABEL = Object.freeze({
     normal: 'Normal',
     hard: 'Hard',
+    chill: 'Chill',
 });
+
+// Title-screen difficulty cycle: normal -> chill -> hard -> normal.
+export function nextDifficulty(value) {
+    const mode = normalizeDifficulty(value);
+    if (mode === 'normal') {
+        return 'chill';
+    }
+    return mode === 'chill' ? 'hard' : 'normal';
+}
+
+// Chill-mode damage ruling. Mutates the chicken's hearts/invulnUntil.
+// Returns 'invulnerable' (inside i-frames), 'hurt' (heart spent, keep
+// playing), or 'dead' (caller runs the normal death flow).
+export function hurtOutcome(chicken, now, { chill = false, invulnMs = 1200 } = {}) {
+    if (!chicken) {
+        return 'dead';
+    }
+    if (now < (chicken.invulnUntil || 0)) {
+        return 'invulnerable';
+    }
+    if (chill && (chicken.hearts ?? 1) > 1) {
+        chicken.hearts -= 1;
+        chicken.invulnUntil = now + invulnMs;
+        return 'hurt';
+    }
+    return 'dead';
+}
+
+// Starts a dodge dash when the cooldown allows. The dash grants i-frames
+// for its duration (invulnUntil extends to the dash end, never shrinks).
+export function startDash(chicken, now, facing, { dashMs = 150, cooldownMs = 650 } = {}) {
+    if (!chicken || now < (chicken.dashCooldownUntil || 0)) {
+        return false;
+    }
+    chicken.dashDir = facing < 0 ? -1 : 1;
+    chicken.dashUntil = now + dashMs;
+    chicken.dashCooldownUntil = chicken.dashUntil + cooldownMs;
+    chicken.invulnUntil = Math.max(chicken.invulnUntil || 0, chicken.dashUntil);
+    return true;
+}
+
+export function dashActive(chicken, now) {
+    return Boolean(chicken && now < (chicken.dashUntil || 0));
+}
+
+// Lock-aim: while locked, the captured aim wins over the live vector.
+export function aimWhileLocked(chicken, liveAim) {
+    if (chicken?.aimLock && chicken.lockedAim) {
+        return { ...chicken.lockedAim };
+    }
+    return liveAim;
+}
 
 // Hard-mode remix of one dynamic hazard config. Pure: returns a new
 // object, never mutates level data. Unknown types pass through untouched.
@@ -431,7 +485,50 @@ export const WEAPON_DEFS = Object.freeze({
         range: 780,
         homing: 2.6,
     }),
+    // Arc is drop-only: unique enemies carry it, temp-gun grant on pickup.
+    // Deliberately absent from weaponsForLevel so pods/switch never offer it.
+    arc: Object.freeze({
+        id: 'arc',
+        name: 'Arc',
+        gun: 'arcGun',
+        bolt: 'arcBolt',
+        boltWidth: 22,
+        boltHeight: 8,
+        spread: 0,
+        pierce: 0,
+        cooldownMs: 235,
+        boltSpeed: 700,
+        range: 660,
+        chain: 2,
+    }),
 });
+
+// Deterministic PRNG (mulberry32) for gameplay randomness that must
+// replay identically in fast-simulation verify. Phaser.Math.Between is
+// Math.random-based, and the shared Math.random stream forks whenever
+// the pilot brain (or any presentation code) draws from it between
+// gameplay draws — bomb spawns diverged pilot-vs-replay at L7 frame 146.
+// A scene-owned stream seeded from the test seed cannot fork that way.
+export function createSeededRng(seed) {
+    let state;
+    if (typeof seed === 'string') {
+        let hash = 2166136261;
+        for (let i = 0; i < seed.length; i++) {
+            hash ^= seed.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        state = hash >>> 0;
+    } else {
+        state = (Number(seed) || 1) >>> 0;
+    }
+    return function rng() {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
 
 // Pod chains climb this ladder: grabbing a pod while a temp gun runs keeps
 // the higher of (next rung up, the pod's own gun), so pods stay valuable
@@ -534,6 +631,7 @@ export const POD_TINTS = Object.freeze({
     ripper: 0xff9a4a,
     comet: 0x7df9ff,
     halo: 0xffb15a,
+    arc: 0x7af6ff,
 });
 
 export function rescueBonusMs(count, bonusMs = 2000) {

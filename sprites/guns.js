@@ -244,6 +244,7 @@ const POD_GUN_PAINT = {
     ripper: paintRipperGun,
     comet: paintCometGun,
     halo: paintHaloGun,
+    arc: paintArcGun,
 };
 
 function paintShotDiagram(ctx, id) {
@@ -324,6 +325,50 @@ export function paintGunPod(ctx, id = 'phaser') {
     ctx.fillText(def.name.toUpperCase(), 28, 31);
 }
 
+export function paintArcGun(ctx) {
+    // Forked-prong arc caster with a charged coil.
+    ctx.fillStyle = '#d7e2ee';
+    ctx.fillRect(2, 4, 12, 5);
+    ctx.fillStyle = '#8aa0b8';
+    ctx.fillRect(2, 7, 12, 2);
+    ctx.fillStyle = '#7af6ff';
+    ctx.fillRect(13, 3, 3, 7);
+    ctx.strokeStyle = '#7af6ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(16, 4);
+    ctx.lineTo(22, 1);
+    ctx.moveTo(16, 9);
+    ctx.lineTo(22, 12);
+    ctx.stroke();
+    ctx.fillStyle = '#e8fdff';
+    ctx.beginPath();
+    ctx.arc(21, 2, 1.8, 0, Math.PI * 2);
+    ctx.arc(21, 12, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintArcBolt(ctx) {
+    // Jagged chain-lightning dash.
+    ctx.strokeStyle = '#7af6ff';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(2, 5);
+    ctx.lineTo(9, 2);
+    ctx.lineTo(12, 6);
+    ctx.lineTo(20, 3);
+    ctx.stroke();
+    ctx.strokeStyle = '#f4ffff';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(2, 5);
+    ctx.lineTo(9, 2);
+    ctx.lineTo(12, 6);
+    ctx.lineTo(20, 3);
+    ctx.stroke();
+}
+
 export const GUN_SPRITES = [
     ['spacePhaser', 24, 12, paintSpacePhaser],
     ['phaserBolt', 28, 8, paintPhaserBolt],
@@ -343,6 +388,8 @@ export const GUN_SPRITES = [
     ['cometBolt', 20, 8, paintCometBolt],
     ['haloGun', 24, 12, paintHaloGun],
     ['haloOrb', 18, 18, paintHaloOrb],
+    ['arcGun', 24, 12, paintArcGun],
+    ['arcBolt', 22, 8, paintArcBolt],
     ...Object.keys(WEAPON_DEFS).map((id) => [
         `weaponPod-${id}`,
         56,

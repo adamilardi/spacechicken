@@ -1,6 +1,10 @@
 import { GAME_CONSTANTS } from '../Constants.js';
 import { addLoopingTween } from '../GameUtils.js';
 
+// Bonk language: every bonkable enemy wears this pink wash, so players
+// learn once that pink means "bounce off my head, don't touch my sides".
+export const BONK_TINT = 0xffb3e6;
+
 export function attachBonkMarker(builder, enemy) {
     if (!enemy || !builder.add?.image) {
         return;
@@ -19,6 +23,7 @@ export function spawn(builder, group, config) {
     const enemy = group.create(config.x, config.y, config.key || 'labTech');
     enemy.bonkable = true;
     enemy.bonkLock = false;
+    enemy.setTint?.(BONK_TINT);
     enemy.body.allowGravity = false;
     enemy.setImmovable(true);
     enemy.setDepth(config.depth ?? 7);

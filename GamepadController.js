@@ -55,6 +55,8 @@ export class GamepadController {
 
     samplePad(pad, previous) {
         const jump = buttonDown(pad, 0) || buttonDown(pad, 1) || buttonDown(pad, 12);
+        const dash = buttonDown(pad, 5);
+        const lockAim = buttonDown(pad, 4);
         const start = buttonDown(pad, 9) || buttonDown(pad, 16);
         const menu = {
             confirm: buttonDown(pad, 0),
@@ -74,6 +76,10 @@ export class GamepadController {
             start,
             menu,
             jumpPressed: edge(jump, previous?.jump),
+            dash,
+            lockAim,
+            dashPressed: edge(dash, previous?.dash),
+            lockPressed: edge(lockAim, previous?.lockAim),
             jumpReleased: Boolean(known && !jump && previous.jump),
             startPressed: edge(start, previous?.start),
             switchPressed: edge(menu.board, previous?.menu.board),
@@ -117,12 +123,26 @@ export class GamepadController {
             Boolean(controlsFirst && first?.jumpReleased),
             Boolean(mode !== 'keyboard' && second?.jumpReleased),
         ];
+        this.syncDashLockEdges(state, first, second, controlsFirst, mode);
         state.gamepadJumpJustPressed = this.gamepadJumpEdges[0];
         state.gamepadJumpReleased = this.gamepadJumpReleaseEdges[0];
         state.jumpReleased ||= state.gamepadJumpReleased;
         state.p1SwitchJustPressed = Boolean(controlsFirst && first?.switchPressed);
         state.p2SwitchJustPressed = Boolean(mode && mode !== 'keyboard' && second?.switchPressed);
         if (controlsFirst) this.applyPlayerInput(state, this.getGamepad(0));
+    }
+
+    syncDashLockEdges(state, first, second, controlsFirst, mode) {
+        this.gamepadDashEdges = [
+            Boolean(controlsFirst && first?.dashPressed),
+            Boolean(mode !== 'keyboard' && second?.dashPressed),
+        ];
+        this.gamepadLockEdges = [
+            Boolean(controlsFirst && first?.lockPressed),
+            Boolean(mode !== 'keyboard' && second?.lockPressed),
+        ];
+        state.dashJustPressed = Boolean(state.dashJustPressed || this.gamepadDashEdges[0]);
+        state.lockJustPressed = Boolean(state.lockJustPressed || this.gamepadLockEdges[0]);
     }
 
     applyPlayerInput(state, pad) {

@@ -330,6 +330,8 @@ export const level = {
                 enrageCooldownMs: 1600,
                 enrageChargeMult: 1.2,
             },
+            { type: 'beamMoth', x: 8540, y: 120 },
+            { type: 'beamMoth', x: 10300, y: 210 },
         ],
     },
 };

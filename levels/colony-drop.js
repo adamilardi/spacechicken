@@ -304,6 +304,8 @@ export const level = {
                 enrageCooldownMs: 1600,
                 enrageChargeMult: 1.2,
             },
+            { type: 'glassWasp', x: 2500, y: 480 },
+            { type: 'glassWasp', x: 7700, y: 480 },
         ],
     },
 };

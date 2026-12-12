@@ -309,6 +309,8 @@ export const level = {
                 enrageCooldownMs: 1600,
                 enrageChargeMult: 1.2,
             },
+            { type: 'vaultSentinel', x: 1600, y: 508, patrolRange: 70 },
+            { type: 'vaultSentinel', x: 2650, y: 480, patrolRange: 70 },
         ],
     },
 };

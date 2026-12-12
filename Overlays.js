@@ -1137,7 +1137,7 @@ export class Overlays {
         this.ui.markUi(this.titlePrompt);
         const controls = this.ui.touchControlsEnabled
             ? 'ARROWS move · JUMP boost · Crown wins  ·  Tap a headline above to play it now'
-            : '←→ move · SPACE jump · J fire · ESC pause  ·  Click a headline to play it now';
+            : '←→ move · SPACE jump · J fire · L dash · ESC pause  ·  Click a headline to play it now';
         this.titleControls = this.scene.add
             .text(0, 0, controls, {
                 fontSize: `${metrics.fonts.instructions}px`,
@@ -2587,7 +2587,7 @@ export class Overlays {
             <button data-mode="keyboard">Two players · keyboard</button>
             <button data-mode="keyboard-controller">Keyboard + controller</button>
             <button data-mode="controllers">Two controllers</button>
-            <p id="race-controls">P1: A/D + Space/K, J fires, G swaps. P2: arrows + ↑, numpad 1 fires, numpad 2 swaps.</p>
+            <p id="race-controls">P1: A/D + Space/K, J fires, G swaps, L dashes, C locks aim. P2: arrows + ↑, numpad 1 fires, numpad 2 swaps, numpad 3 dashes.</p>
             <p>Controller: D-pad selects · A confirms · B closes</p>
             <p id="race-status" role="status"></p>
             <button class="game-button" type="button" data-close>Back</button>`;
@@ -2684,8 +2684,10 @@ export class Overlays {
             'difficulty-mode',
             `Now: ${DIFFICULTY_LABEL[mode]}`,
             mode === 'hard'
-                ? 'Difficulty. Hard on: faster hazards, separate records. Switch to normal.'
-                : 'Difficulty. Normal on. Switch to hard.'
+                ? 'Difficulty. Hard on: faster hazards, separate records. Switch to chill.'
+                : mode === 'chill'
+                  ? 'Difficulty. Chill on: three hearts instead of one-hit deaths. Switch to hard.'
+                  : 'Difficulty. Normal on. Switch to chill.'
         );
     }
 

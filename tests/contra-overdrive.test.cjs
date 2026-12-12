@@ -29,6 +29,21 @@ test('every gun has its own cooldown, bolt speed, and range identity', async () 
     assert.ok(WEAPON_DEFS.phaser.range < 820);
 });
 
+test('seeded rng streams are deterministic per seed and stay in range', async () => {
+    const { createSeededRng } = await importModule('GameUtils.js');
+    const a = createSeededRng(42);
+    const b = createSeededRng(42);
+    const c = createSeededRng('42');
+    const seqA = Array.from({ length: 8 }, () => a());
+    const seqB = Array.from({ length: 8 }, () => b());
+    assert.deepEqual(seqA, seqB, 'same numeric seed, same stream');
+    const seqC = Array.from({ length: 8 }, () => c());
+    assert.notDeepEqual(seqC, seqA, 'string seed hashes to its own stream');
+    assert.ok(seqA.every((v) => v >= 0 && v < 1));
+    const other = createSeededRng(43);
+    assert.notEqual(other(), seqA[0]);
+});
+
 test('homing steer turns toward the target, capped, at constant speed', async () => {
     const { steerHomingBolt } = await importModule('GameUtils.js');
     // Bolt at (100,0) flies +x at 400; target sits up-left at (0,-100).

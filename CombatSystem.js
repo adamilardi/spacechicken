@@ -4,6 +4,7 @@ import {
     WEAPON_DEFS,
     activeWeaponId,
     aimVector,
+    aimWhileLocked,
     nextWeaponId,
     plateBlocksBolt,
     steerHomingBolt,
@@ -214,13 +215,14 @@ export class CombatSystem {
             return;
         }
         const body = chicken.body;
-        chicken.aim = aimVector({
+        const liveAim = aimVector({
             facing: chicken.flipX ? -1 : 1,
             moveX: body?.velocity?.x || 0,
             aimUp: raw?.up,
             aimDown: raw?.down,
             grounded: Boolean(body?.blocked?.down || body?.touching?.down || !body?.velocity),
         });
+        chicken.aim = aimWhileLocked(chicken, liveAim);
     }
 
     updateCombat(inputState) {
@@ -319,6 +321,7 @@ export class CombatSystem {
         bolt.weaponId = def.id;
         bolt.maxRange = def.range ?? GAME_CONSTANTS.PHASER_RANGE;
         bolt.splashRadius = def.splash > 0 ? def.splash : 0;
+        bolt.chainLeft = def.chain > 0 ? def.chain : 0;
         bolt.homingTurn = def.homing > 0 ? def.homing : 0;
         bolt.lastBossHit = null;
         bolt.setActive?.(true);
@@ -513,6 +516,12 @@ export class CombatSystem {
         if (bolt?.x != null && bolt?.y != null) {
             scene.effectsManager?.emitPhaserImpact?.(bolt.x, bolt.y);
         }
+        // Vault Sentinel shield: the bolt sparks off, the sentinel walks on.
+        if (hazard.shieldUp === true) {
+            return;
+        }
+        const hitX = hazard.x;
+        const hitY = hazard.y;
         hazard.defeated = true;
         const blast =
             hazard.explosiveRadius > 0
@@ -523,6 +532,131 @@ export class CombatSystem {
         if (blast) {
             this.detonateMine(blast.x, blast.y, blast.radius);
         }
+        if (hazard.uniqueDrop) {
+            this.dropArcPickup(hitX, hitY);
+        }
+        if ((bolt?.chainLeft || 0) > 0) {
+            this.chainArc(hitX, hitY, bolt.chainLeft);
+        }
+    }
+
+    // Arc chain lightning: jump to the nearest surviving shootable or
+    // boarder within reach, repeat. Shielded sentinels are skipped.
+    chainArc(fromX, fromY, jumps) {
+        const scene = this.scene;
+        let px = fromX;
+        let py = fromY;
+        for (let jump = 0; jump < jumps; jump++) {
+            let best = null;
+            let bestIsBoarder = false;
+            let bestDist = 180;
+            for (const hazard of scene.dynamicHazardsGroup?.getChildren?.() || []) {
+                if (
+                    !hazard?.active ||
+                    hazard.defeated ||
+                    !hazard.shootable ||
+                    hazard.shieldUp === true
+                ) {
+                    continue;
+                }
+                const dist = Math.hypot((hazard.x ?? 0) - px, (hazard.y ?? 0) - py);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = hazard;
+                    bestIsBoarder = false;
+                }
+            }
+            for (const alien of scene.boardersGroup?.getChildren?.() || []) {
+                if (!alien?.active || alien.defeated) {
+                    continue;
+                }
+                const dist = Math.hypot((alien.x ?? 0) - px, (alien.y ?? 0) - py);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = alien;
+                    bestIsBoarder = true;
+                }
+            }
+            if (!best) {
+                return;
+            }
+            scene.effectsManager?.emitPhaserImpact?.(best.x, best.y);
+            px = best.x;
+            py = best.y;
+            if (bestIsBoarder) {
+                if (scene.defeatBoarder) {
+                    scene.defeatBoarder(best);
+                } else {
+                    best.defeated = true;
+                    best.destroy?.();
+                }
+            } else {
+                const blastRadius = best.explosiveRadius > 0 ? best.explosiveRadius : 0;
+                const dropX = best.x;
+                const dropY = best.y;
+                const dropArc = best.uniqueDrop === true;
+                best.defeated = true;
+                scene.tweens?.killTweensOf?.(best);
+                best.destroy?.();
+                if (blastRadius > 0) {
+                    this.detonateMine(dropX, dropY, blastRadius);
+                }
+                if (dropArc) {
+                    this.dropArcPickup(dropX, dropY);
+                }
+            }
+        }
+    }
+
+    // Unique enemies drop the Arc caster. Touching it equips a 60s Arc
+    // temp gun, mirroring the Halo streak reward.
+    dropArcPickup(x, y) {
+        const scene = this.scene;
+        if (!scene.physics?.add?.image || !scene.time?.addEvent || x == null || y == null) {
+            return null;
+        }
+        const pickup = scene.physics.add.image(x, y, 'arcGun');
+        pickup.setDepth?.(8);
+        if (pickup.body) {
+            pickup.body.allowGravity = false;
+            pickup.body.immovable = true;
+            pickup.body.enable = false;
+        }
+        scene.tweens?.add?.({
+            targets: pickup,
+            y: y + 6,
+            duration: 700,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+        });
+        const watch = scene.time.addEvent({
+            delay: 120,
+            loop: true,
+            callback: () => {
+                if (!pickup.active || !pickup.scene) {
+                    watch.remove(false);
+                    return;
+                }
+                for (const chicken of [scene.player, scene.player2]) {
+                    if (
+                        chicken?.active &&
+                        Math.hypot((chicken.x ?? 0) - pickup.x, (chicken.y ?? 0) - pickup.y) < 38
+                    ) {
+                        const now = scene.getGameTime ? scene.getGameTime() : 0;
+                        chicken.tempGun = { id: 'arc', until: now + 60000 };
+                        chicken.phaserSprite?.setTexture?.(WEAPON_DEFS.arc.gun);
+                        watch.remove(false);
+                        pickup.destroy?.();
+                        return;
+                    }
+                }
+            },
+        });
+        if (Array.isArray(scene.dynamicHazardEvents)) {
+            scene.dynamicHazardEvents.push(watch);
+        }
+        return pickup;
     }
 
     // Mine detonation: the pack inside the radius goes down, neighbouring

@@ -167,7 +167,7 @@ export class BoarderDirector {
         );
     }
 
-    touchBoarder(_chicken, alien) {
+    touchBoarder(chicken, alien) {
         const scene = this.scene;
         if (scene.isTransitioning || scene.getGameTime() < (scene.boarderGraceUntil || 0)) {
             return;
@@ -181,7 +181,7 @@ export class BoarderDirector {
         if (alien?.body && alien.body.enable === false) {
             return;
         }
-        scene.failFromHazard('boarder');
+        scene.failFromHazard('boarder', chicken);
     }
 
     holdDisarmedBoarders() {

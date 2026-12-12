@@ -1,4 +1,4 @@
-import { attachBonkMarker } from './bonk.js';
+import { BONK_TINT, attachBonkMarker } from './bonk.js';
 
 // Bear Raider: a bonkable panic bot. Hovers, flashes a red telegraph, dives,
 // then recovers to its hover height. With `dive: false` it is a docile
@@ -9,6 +9,7 @@ export function spawn(builder, group, config) {
     const bear = group.create(config.x, config.y, config.key || 'bearRaider');
     bear.bonkable = true;
     bear.bonkLock = false;
+    bear.setTint?.(BONK_TINT);
     bear.body.allowGravity = false;
     bear.setImmovable(true);
     bear.setDepth(config.depth ?? 7);
@@ -76,7 +77,7 @@ export function spawn(builder, group, config) {
             const blinkStep = Math.max(40, Math.round(telegraphMs / 6));
             let blinksLeft = 5;
             const startDive = () => {
-                bear.clearTint();
+                bear.setTint(BONK_TINT);
                 if (bear.bearBob) {
                     bear.bearBob.pause();
                 }

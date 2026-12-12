@@ -10,6 +10,7 @@ export class UIManager {
     constructor(scene) {
         this.scene = scene;
         this.timerText = null;
+        this.heartsText = null;
         this.targetText = null;
         this.levelText = null;
         this.deathText = null;
@@ -88,6 +89,16 @@ export class UIManager {
         this.timerText.setScrollFactor(0);
         this.timerText.setDepth(GAME_CONSTANTS.OVERLAY_DEPTH);
         this.styleHudText(this.timerText, 6);
+
+        this.heartsText = this.scene.add.text(0, 0, '', {
+            fontSize: '22px',
+            fontFamily: 'Courier New, Courier, monospace',
+            fill: '#ff9ac0',
+        });
+        this.heartsText.setScrollFactor(0);
+        this.heartsText.setDepth(GAME_CONSTANTS.OVERLAY_DEPTH);
+        this.styleHudText(this.heartsText, 3);
+        this.heartsText.setVisible(false);
 
         this.targetText = this.scene.add.text(0, 0, 'Record: loading…', {
             fontSize: '15px',
@@ -196,6 +207,7 @@ export class UIManager {
     getUiObjects() {
         return [
             this.timerText,
+            this.heartsText,
             this.targetText,
             this.levelText,
             this.deathText,
@@ -763,6 +775,7 @@ export class UIManager {
         }
 
         this.timerText.setPosition(insets.left + padding, insets.top + padding);
+        this.heartsText?.setPosition(this.timerText.x + 230, this.timerText.y + 6);
         this.levelText.setPosition(
             insets.left + padding,
             this.timerText.y + this.timerText.height + (metrics.isCompact ? 4 : 6)
@@ -859,6 +872,7 @@ export class UIManager {
             this.leaderboardButton?.y + this.leaderboardButton?.displayHeight / 2 || 0
         );
         this.timerText.setPosition(insets.left + padding, controlsBottom + 8);
+        this.heartsText?.setPosition(this.timerText.x + 230, this.timerText.y + 6);
         this.levelText.setPosition(
             insets.left + padding,
             this.timerText.y + this.timerText.height + 4
@@ -1111,6 +1125,22 @@ export class UIManager {
     updateWeaponLabel(name) {
         this.weaponName = name || null;
         this.refreshLevelText();
+    }
+
+    updateHeartsLabel() {
+        if (!this.heartsText) {
+            return;
+        }
+        const chill = this.scene.difficulty === 'chill';
+        this.heartsText.setVisible(Boolean(chill));
+        if (!chill) {
+            return;
+        }
+        const heartsOf = (chicken) =>
+            '♥'.repeat(Math.max(0, chicken?.hearts ?? GAME_CONSTANTS.CHILL_HEARTS));
+        const p1 = heartsOf(this.scene.player);
+        const p2 = this.scene.player2 ? `  P2 ${heartsOf(this.scene.player2)}` : '';
+        this.heartsText.setText(`♥ ${p1}${p2}`);
     }
 
     refreshLevelText() {

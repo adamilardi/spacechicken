@@ -291,6 +291,8 @@ export const level = {
                 enrageCooldownMs: 1600,
                 enrageChargeMult: 1.2,
             },
+            { type: 'dripLeech', x: 3900, y: 250 },
+            { type: 'dripLeech', x: 8670, y: 230 },
         ],
     },
 };

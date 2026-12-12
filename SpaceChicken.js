@@ -28,11 +28,16 @@ import {
     checkpointIndexAt,
     cycleSelection,
     chainedPodGun,
+    createSeededRng,
     effectiveLevelTime,
     formatElapsedTime,
     hardBombSettings,
+    dashActive,
+    hurtOutcome,
     jumpCutVelocity,
+    nextDifficulty,
     normalizeDifficulty,
+    startDash,
     normalizeJumpMode,
     rescueBonusMs,
     weaponsForLevel,
@@ -330,6 +335,10 @@ export class SpaceChicken extends Phaser.Scene {
         if (this.debugMode && this.testSeed != null && Phaser.Math.RND?.sow) {
             Phaser.Math.RND.sow([String(this.testSeed)]);
         }
+        // Gameplay randomness stream (bomb spawns): seeded per start so
+        // fast-simulation replays match pilot runs exactly, regardless of
+        // Math.random draws by the pilot brain or presentation code.
+        this.gameRng = createSeededRng(this.testSeed ?? (Math.random() * 4294967296) >>> 0);
         const requestedCoop = Object.prototype.hasOwnProperty.call(data, 'coopMode')
             ? data.coopMode
             : launch.coop;
@@ -593,7 +602,13 @@ export class SpaceChicken extends Phaser.Scene {
         this.bombs = this.physics.add.group({
             maxSize: GAME_CONSTANTS.BOMB_POOL_SIZE,
         });
-        this.physics.add.overlap(this.player, this.bombs, this.failFromHazard, null, this);
+        this.physics.add.overlap(
+            this.player,
+            this.bombs,
+            () => this.failFromHazard('hazard', this.player),
+            null,
+            this
+        );
         this.wireBoarders(this.player);
         this.bosses?.wireBosses?.(this.player);
         this.setupPhaser();
@@ -610,6 +625,8 @@ export class SpaceChicken extends Phaser.Scene {
         this.phaserKeyAlt = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.J);
         // Right-hand pair for WASD players: J fires, K jumps.
         this.jumpKeyK = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+        this.dashKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+        this.lockKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C);
         this.jumpToggleKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T);
         this.player2PhaserKey = this.input.keyboard.addKey(
             Phaser.Input.Keyboard.KeyCodes.NUMPAD_ONE
@@ -632,6 +649,12 @@ export class SpaceChicken extends Phaser.Scene {
             right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
             jump: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.NUMPAD_ZERO),
         };
+        this.player2DashKey = this.input.keyboard.addKey(
+            Phaser.Input.Keyboard.KeyCodes.NUMPAD_THREE
+        );
+        this.player2LockKey = this.input.keyboard.addKey(
+            Phaser.Input.Keyboard.KeyCodes.NUMPAD_FIVE
+        );
         this.coopKeys = {
             keyboard: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO),
             keyboardController: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE),
@@ -994,6 +1017,11 @@ export class SpaceChicken extends Phaser.Scene {
             this.uiManager.showLevelBanner(this.level, this.levelConfig.title);
             this.uiManager.scheduleInstructionFade();
         }
+        this.resetPlayerVitals(this.player);
+        if (this.player2) {
+            this.resetPlayerVitals(this.player2);
+        }
+        this.uiManager?.updateHeartsLabel?.();
         if (!this.bombSpawnEvent) {
             this.spawnBomb();
         }
@@ -1498,7 +1526,7 @@ export class SpaceChicken extends Phaser.Scene {
         if (hazard?.bonkable && hazard.bonkLock) {
             return;
         }
-        this.failFromHazard(hazard?.testMeta?.type === 'laser' ? 'laser' : 'hazard');
+        this.failFromHazard(hazard?.testMeta?.type === 'laser' ? 'laser' : 'hazard', chicken);
     }
 
     boostFromBonk(chicken, hazard) {
@@ -1662,12 +1690,94 @@ export class SpaceChicken extends Phaser.Scene {
         this.boarders.resetBoarders();
     }
 
-    failFromHazard(reason = 'hazard') {
+    resetPlayerVitals(chicken) {
+        if (!chicken) {
+            return;
+        }
+        chicken.hearts = this.difficulty === 'chill' ? GAME_CONSTANTS.CHILL_HEARTS : 1;
+        chicken.invulnUntil = 0;
+        chicken.dashUntil = 0;
+        chicken.dashCooldownUntil = 0;
+        chicken.dashDir = 1;
+        chicken.dashGravityHeld = false;
+        chicken.aimLock = false;
+        chicken.lockedAim = null;
+        chicken.setAlpha?.(1);
+    }
+
+    tryDash(chicken) {
+        if (!chicken?.active || this.awaitingStart || this.isTransitioning || this.gameOver) {
+            return false;
+        }
+        const started = startDash(chicken, this.getGameTime(), chicken.flipX ? -1 : 1, {
+            dashMs: GAME_CONSTANTS.DASH_MS,
+            cooldownMs: GAME_CONSTANTS.DASH_COOLDOWN_MS,
+        });
+        if (started) {
+            this.effectsManager?.emitJumpPuff?.(chicken.x, chicken.y + 6);
+        }
+        return started;
+    }
+
+    toggleAimLock(chicken) {
+        if (!chicken) {
+            return false;
+        }
+        if (chicken.aimLock) {
+            chicken.aimLock = false;
+            chicken.lockedAim = null;
+            chicken.phaserSprite?.clearTint?.();
+            return false;
+        }
+        chicken.lockedAim = { ...(chicken.aim || { x: chicken.flipX ? -1 : 1, y: 0 }) };
+        chicken.aimLock = true;
+        chicken.phaserSprite?.setTint?.(0x7af6ff);
+        return true;
+    }
+
+    syncDashAndInvuln(chicken) {
+        if (!chicken?.body) {
+            return;
+        }
+        const now = this.getGameTime();
+        const dashing = dashActive(chicken, now);
+        if (dashing && chicken.body.allowGravity) {
+            chicken.body.allowGravity = false;
+            chicken.dashGravityHeld = true;
+        }
+        if (!dashing && chicken.dashGravityHeld) {
+            chicken.body.allowGravity = true;
+            chicken.dashGravityHeld = false;
+        }
+        const invuln = now < (chicken.invulnUntil || 0);
+        chicken.setAlpha?.(invuln && !dashing ? (Math.floor(now / 90) % 2 ? 0.35 : 1) : 1);
+    }
+
+    failFromHazard(reason = 'hazard', chicken = null) {
         if (this.awaitingStart || this.isTransitioning || this.gameOver) {
             return;
         }
+        if (reason && typeof reason === 'object') {
+            chicken = reason;
+            reason = 'hazard';
+        }
         const kind =
             reason === 'fall' || reason === 'laser' || reason === 'boarder' ? reason : 'hazard';
+        if (kind !== 'fall' && chicken) {
+            const outcome = hurtOutcome(chicken, this.getGameTime(), {
+                chill: this.difficulty === 'chill',
+                invulnMs: GAME_CONSTANTS.CHILL_INVULN_MS,
+            });
+            if (outcome === 'invulnerable') {
+                return;
+            }
+            if (outcome === 'hurt') {
+                chicken.setVelocityY?.(-260);
+                this.audioManager?.playHazardHitSound?.();
+                this.uiManager?.updateHeartsLabel?.();
+                return;
+            }
+        }
         this.lastDeathKind = kind;
         this.analyticsManager?.trackDeath(this.level, kind);
         this.playDeathStinger(kind);
@@ -1716,16 +1826,16 @@ export class SpaceChicken extends Phaser.Scene {
         });
     }
 
-    hitHazard() {
-        this.failFromHazard();
+    hitHazard(chicken = null) {
+        this.failFromHazard('hazard', chicken);
     }
 
     hitKillZone() {
         this.failFromHazard('fall');
     }
 
-    hitBomb(_bomb, _player) {
-        this.failFromHazard();
+    hitBomb(_bomb, player) {
+        this.failFromHazard('hazard', player || null);
     }
 
     restartLevel() {
@@ -1937,7 +2047,9 @@ export class SpaceChicken extends Phaser.Scene {
             this.difficulty === 'hard'
                 ? hardBombSettings(this.levelConfig.bombs, GAME_CONSTANTS.HARD_MODE)
                 : this.levelConfig.bombs;
-        const x = Phaser.Math.Between(-50, this.worldWidth + 50);
+        const rng = this.gameRng || Math.random;
+        const between = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
+        const x = between(-50, this.worldWidth + 50);
         const y = bombSettings.spawnHeight;
         const bomb = this.acquireBomb(x, y);
         if (bomb) {
@@ -1945,18 +2057,15 @@ export class SpaceChicken extends Phaser.Scene {
 
             const targetY = this.player.y;
             let angle = Phaser.Math.Angle.Between(x, y, this.player.x, targetY);
-            const randomOffset = Phaser.Math.FloatBetween(
-                -bombSettings.spread,
-                bombSettings.spread
-            );
+            const randomOffset = (rng() * 2 - 1) * bombSettings.spread;
             angle += randomOffset;
 
             const speed = bombSettings.speed;
             bomb.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-            bomb.setAngularVelocity?.(Phaser.Math.Between(-240, 240));
+            bomb.setAngularVelocity?.(between(-240, 240));
         }
 
-        const delay = Phaser.Math.Between(bombSettings.delayMin, bombSettings.delayMax);
+        const delay = between(bombSettings.delayMin, bombSettings.delayMax);
         if (this.bombSpawnEvent) {
             this.bombSpawnEvent.remove(false);
         }
@@ -2124,12 +2233,20 @@ export class SpaceChicken extends Phaser.Scene {
         }
         this.consumeBufferedJump(isGrounded, this.getGameTime());
         this.applyJumpCut(inputState);
+        if (inputState.dashJustPressed) {
+            this.tryDash(this.player);
+        }
+        if (inputState.lockJustPressed) {
+            this.toggleAimLock(this.player);
+        }
 
         this.updatePlayerMovement();
+        this.syncDashAndInvuln(this.player);
         this.updateCheckpointProgressForPlayers(isGrounded);
         this.updatePlayerAnimation(isGrounded);
         if (this.player2) {
             this.updatePlayer2(inputState);
+            this.syncDashAndInvuln(this.player2);
         }
         if (this.effectsManager) {
             this.effectsManager.update(this.player, isGrounded, this.isJetpacking, delta);
@@ -2240,7 +2357,7 @@ export class SpaceChicken extends Phaser.Scene {
     }
 
     toggleDifficulty() {
-        return this.setDifficulty(this.difficulty === 'hard' ? 'normal' : 'hard');
+        return this.setDifficulty(nextDifficulty(this.difficulty));
     }
 
     // Spawn protection after death or teleport. Hard halves the breather.
@@ -2537,7 +2654,13 @@ export class SpaceChicken extends Phaser.Scene {
             null,
             this
         );
-        this.physics.add.overlap(this.player2, this.bombs, this.failFromHazard, null, this);
+        this.physics.add.overlap(
+            this.player2,
+            this.bombs,
+            () => this.failFromHazard('hazard', this.player2),
+            null,
+            this
+        );
         this.wireBoarders(this.player2);
         this.bosses?.wireBosses?.(this.player2);
         this.attachPhaserSprite(this.player2);
@@ -2722,8 +2845,22 @@ export class SpaceChicken extends Phaser.Scene {
         const right =
             (this.player2Keys.right.isDown && !usePad) ||
             (usePad && ((pad?.buttons?.[15]?.pressed ?? false) || axis > 0));
+        if (
+            inputState.p2DashJustPressed ||
+            (usePad && this.inputController.gamepadDashEdges?.[1])
+        ) {
+            this.tryDash(this.player2);
+        }
+        if (
+            inputState.p2LockJustPressed ||
+            (usePad && this.inputController.gamepadLockEdges?.[1])
+        ) {
+            this.toggleAimLock(this.player2);
+        }
         this.player2.setVelocityX(
-            (right ? 1 : 0) * this.runSpeed() - (left ? 1 : 0) * this.runSpeed()
+            dashActive(this.player2, this.getGameTime())
+                ? this.player2.dashDir * GAME_CONSTANTS.DASH_SPEED
+                : (right ? 1 : 0) * this.runSpeed() - (left ? 1 : 0) * this.runSpeed()
         );
         // Player 2 aim mirrors player 1: arrows aim while the fire key is
         // held (Up then aims instead of jumping), stick Y aims on a pad.
@@ -2825,6 +2962,9 @@ export class SpaceChicken extends Phaser.Scene {
             this.rightPressed
         ) {
             velocityX += this.runSpeed();
+        }
+        if (dashActive(this.player, this.getGameTime())) {
+            velocityX = this.player.dashDir * GAME_CONSTANTS.DASH_SPEED;
         }
         this.player.setVelocityX(velocityX);
         if (velocityX < 0) {

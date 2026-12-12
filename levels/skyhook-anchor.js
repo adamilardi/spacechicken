@@ -354,6 +354,8 @@ export const level = {
                     spread: 120,
                 },
             },
+            { type: 'skySniper', x: 5550, y: 340 },
+            { type: 'skySniper', x: 9070, y: 216 },
         ],
     },
 };

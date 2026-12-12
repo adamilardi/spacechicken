@@ -17,6 +17,10 @@ const INPUT_STATE_DEFAULTS = Object.freeze({
     gamepadJumpReleased: false,
     p1SwitchJustPressed: false,
     p2SwitchJustPressed: false,
+    dashJustPressed: false,
+    lockJustPressed: false,
+    p2DashJustPressed: false,
+    p2LockJustPressed: false,
     phaserHeld: false,
     aimUpHeld: false,
     aimDownHeld: false,
@@ -153,6 +157,22 @@ export class InputController {
             (spaceUp || wUp || kUp || (scene.coopMode !== 'keyboard' && arrowUp));
     }
 
+    pollDashKeys(scene, state) {
+        const keyboard = Phaser.Input.Keyboard;
+        state.dashJustPressed = Boolean(scene.dashKey && keyboard.JustDown(scene.dashKey));
+        state.lockJustPressed = Boolean(scene.lockKey && keyboard.JustDown(scene.lockKey));
+        state.p2DashJustPressed = Boolean(
+            scene.coopMode === 'keyboard' &&
+            scene.player2DashKey &&
+            keyboard.JustDown(scene.player2DashKey)
+        );
+        state.p2LockJustPressed = Boolean(
+            scene.coopMode === 'keyboard' &&
+            scene.player2LockKey &&
+            keyboard.JustDown(scene.player2LockKey)
+        );
+    }
+
     poll() {
         const scene = this.scene;
         // Reuse the state object while clearing every frame's transient input.
@@ -160,6 +180,7 @@ export class InputController {
         state.menu = {};
         this.watchStuckKeys(scene);
         this.pollJumpKeys(scene, state);
+        this.pollDashKeys(scene, state);
         this.pollCoopMode(scene, state);
 
         const touch = this.touch;

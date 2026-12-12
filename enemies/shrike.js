@@ -1,4 +1,4 @@
-import { attachBonkMarker } from './bonk.js';
+import { BONK_TINT, attachBonkMarker } from './bonk.js';
 
 function markShootable(sprite, config) {
     if (config.shootable) {
@@ -15,6 +15,7 @@ function markShootable(sprite, config) {
 export function spawn(builder, group, config) {
     const shrike = group.create(config.x, config.y, config.key || 'shrike');
     shrike.bonkable = true;
+    shrike.setTint?.(BONK_TINT);
     markShootable(shrike, config);
     shrike.bonkLock = false;
     shrike.body.allowGravity = false;
@@ -122,7 +123,7 @@ export function spawn(builder, group, config) {
             const blinkStep = Math.max(40, Math.round(telegraphMs / 6));
             let blinksLeft = 5;
             const startSwoop = () => {
-                shrike.clearTint();
+                shrike.setTint(BONK_TINT);
                 shrike.setFlipX(swoopDX < 0);
                 builder.tweens.add({
                     targets: shrike,

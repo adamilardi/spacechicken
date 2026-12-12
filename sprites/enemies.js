@@ -1449,6 +1449,253 @@ export function paintShrike(ctx) {
     paintBonkPad(ctx, 22, 0);
 }
 
+export function paintGlassWasp(ctx) {
+    // L8 signature: translucent wings over an amber dart body.
+    ctx.fillStyle = 'rgba(180,240,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(16, 10, 13, 6, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(32, 10, 13, 6, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c47a1e';
+    ctx.beginPath();
+    ctx.ellipse(24, 20, 9, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3a2410';
+    ctx.beginPath();
+    ctx.arc(24, 11, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e8b34a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(21, 30);
+    ctx.lineTo(24, 35);
+    ctx.lineTo(27, 30);
+    ctx.stroke();
+}
+
+export function paintHiveSpitter(ctx) {
+    // L9 signature: rooted burrow mound with a swollen venom sac.
+    ctx.fillStyle = '#54382a';
+    ctx.beginPath();
+    ctx.moveTo(4, 56);
+    ctx.lineTo(12, 34);
+    ctx.lineTo(24, 26);
+    ctx.lineTo(36, 34);
+    ctx.lineTo(44, 56);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#c46a9a';
+    ctx.beginPath();
+    ctx.ellipse(24, 30, 11, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e89ac0';
+    ctx.beginPath();
+    ctx.arc(20, 25, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2e1c12';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(24, 20);
+    ctx.lineTo(24, 12);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd7ef';
+    ctx.beginPath();
+    ctx.arc(24, 11, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintBeamMoth(ctx) {
+    // L10 signature: broad wings, lantern abdomen that flares before a dive.
+    ctx.fillStyle = '#8a7ad8';
+    ctx.beginPath();
+    ctx.ellipse(13, 16, 12, 7, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(43, 16, 12, 7, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4a3a7a';
+    ctx.beginPath();
+    ctx.ellipse(28, 22, 7, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath();
+    ctx.arc(28, 30, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#221a3a';
+    ctx.beginPath();
+    ctx.arc(28, 12, 4, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintCraneClaw(ctx) {
+    // L11 signature: dock crane hook block with an open claw.
+    ctx.fillStyle = '#6a7078';
+    ctx.fillRect(14, 4, 12, 12);
+    ctx.strokeStyle = '#3c4046';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(20, 14);
+    ctx.lineTo(20, 30);
+    ctx.stroke();
+    ctx.strokeStyle = '#c8a03a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(20, 38, 11, Math.PI * 0.15, Math.PI * 1.15);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(9, 34);
+    ctx.lineTo(5, 44);
+    ctx.moveTo(31, 34);
+    ctx.lineTo(35, 44);
+    ctx.stroke();
+    ctx.fillStyle = '#e8c85a';
+    ctx.beginPath();
+    ctx.arc(20, 8, 3, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintSporeBurster(ctx) {
+    // L12 signature: inflated spore sac, ready to pop its fan.
+    ctx.fillStyle = '#b83a5e';
+    ctx.strokeStyle = '#7a2440';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        ctx.moveTo(24 + Math.cos(a) * 12, 24 + Math.sin(a) * 12);
+        ctx.lineTo(24 + Math.cos(a) * 19, 24 + Math.sin(a) * 19);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#d8567a';
+    ctx.beginPath();
+    ctx.arc(24, 24, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffb3c8';
+    ctx.beginPath();
+    ctx.arc(19, 19, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8a2a48';
+    ctx.beginPath();
+    ctx.arc(24, 27, 4, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintDripLeech(ctx) {
+    // L13 signature: hanging segmented worm from the dripping yard.
+    ctx.fillStyle = '#7a8a3a';
+    ctx.strokeStyle = '#4a5a22';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(16, 4);
+    for (let i = 0; i < 4; i++) {
+        ctx.lineTo(16 + (i % 2 ? 8 : -8), 12 + i * 9);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#a8bc58';
+    ctx.beginPath();
+    ctx.arc(16, 44, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8f2a8';
+    ctx.beginPath();
+    ctx.arc(14, 42, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(18, 42, 2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintEmberTurret(ctx) {
+    // L14 signature: foundry forge-turret with a glowing bore.
+    ctx.fillStyle = '#4a3a34';
+    ctx.beginPath();
+    ctx.moveTo(8, 48);
+    ctx.lineTo(14, 28);
+    ctx.lineTo(34, 28);
+    ctx.lineTo(40, 48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#6a5040';
+    ctx.beginPath();
+    ctx.arc(24, 26, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2a201c';
+    ctx.fillRect(30, 20, 16, 7);
+    ctx.fillStyle = '#ff9a3a';
+    ctx.beginPath();
+    ctx.arc(24, 26, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.beginPath();
+    ctx.arc(24, 26, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+export function paintSkySniper(ctx) {
+    // L15 signature: perched harpooner with a long telegraphed barrel.
+    ctx.fillStyle = '#3a4a5e';
+    ctx.beginPath();
+    ctx.ellipse(18, 26, 8, 13, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5a7a9e';
+    ctx.beginPath();
+    ctx.arc(20, 12, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8aa8c4';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(22, 24);
+    ctx.lineTo(38, 30);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd24a';
+    ctx.beginPath();
+    ctx.arc(21, 12, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2a3644';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(14, 38);
+    ctx.lineTo(10, 50);
+    ctx.moveTo(22, 38);
+    ctx.lineTo(24, 50);
+    ctx.stroke();
+}
+
+export function paintVaultSentinel(ctx) {
+    // L16 signature: armored walker carrying a round vault shield.
+    ctx.fillStyle = '#5e6672';
+    ctx.beginPath();
+    ctx.ellipse(22, 26, 10, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8a94a2';
+    ctx.beginPath();
+    ctx.arc(22, 12, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#39404a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(18, 40);
+    ctx.lineTo(14, 58);
+    ctx.moveTo(27, 40);
+    ctx.lineTo(31, 58);
+    ctx.stroke();
+    ctx.fillStyle = '#c8b06a';
+    ctx.beginPath();
+    ctx.arc(36, 30, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#7a683a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(36, 30, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(36, 30, 7, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
 export const ENEMY_SPRITES = [
     ['bonkMarker', 26, 18, paintBonkMarker],
     ['shrike', 48, 48, paintShrike],
@@ -1482,4 +1729,13 @@ export const ENEMY_SPRITES = [
     ['railShot', 8, 16, paintRailShot],
     ['voltOrb', 48, 48, paintVoltOrb],
     ['mineOrb', 48, 48, paintMineOrb],
+    ['glassWasp', 48, 36, paintGlassWasp],
+    ['hiveSpitter', 48, 56, paintHiveSpitter],
+    ['beamMoth', 56, 40, paintBeamMoth],
+    ['craneClaw', 40, 56, paintCraneClaw],
+    ['sporeBurster', 48, 48, paintSporeBurster],
+    ['dripLeech', 32, 48, paintDripLeech],
+    ['emberTurret', 48, 48, paintEmberTurret],
+    ['skySniper', 40, 56, paintSkySniper],
+    ['vaultSentinel', 48, 64, paintVaultSentinel],
 ];

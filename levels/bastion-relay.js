@@ -400,6 +400,8 @@ export const level = {
                 bodyWidth: 30,
                 bodyHeight: 30,
             },
+            { type: 'craneClaw', x: 2500, y: 480 },
+            { type: 'craneClaw', x: 8100, y: 334 },
         ],
     },
 };

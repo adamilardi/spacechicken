@@ -274,6 +274,8 @@ export const level = {
                 enrageCooldownMs: 1100,
                 enrageChargeMult: 1.2,
             },
+            { type: 'sporeBurster', x: 4700, y: 370 },
+            { type: 'sporeBurster', x: 8240, y: 264 },
         ],
     },
 };

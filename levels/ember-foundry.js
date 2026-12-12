@@ -373,6 +373,8 @@ export const level = {
                     spread: 120,
                 },
             },
+            { type: 'emberTurret', x: 2450, y: 392 },
+            { type: 'emberTurret', x: 7000, y: 338 },
         ],
     },
 };

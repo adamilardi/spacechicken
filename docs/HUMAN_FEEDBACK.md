@@ -22,6 +22,12 @@ None yet.
 
 ## Resolved
 
+## 2026-12-12 — Whole game — extensive playtesting and bug sweep
+
+- Feedback: “do extensive playtesting and fix bugs”
+- Context: 52-episode pilot sweep over all 26 levels, determinism verify, static critic sweep, headless flow smokes (branch keyboard, pause dialog, co-op, hard mode).
+- Disposition: implemented — fixed bomb-spawn replay nondeterminism (Phaser.Math.Between is Math.random-based and forked by pilot draws; scene-owned seeded RNG now drives spawns, verify matches on all levels). Remaining clusters judged bot resonance on fair frames; L17/L19/L20 skeleton-rhyme recorded as design debt with fix contract. Report: docs/level-builds/extensive-playtest.md.
+
 ## 2026-12-12 — Contra arc — expert playtesting
 
 - Feedback: “do some expert playtesting”
@@ -100,3 +106,22 @@ None yet.
 - Feedback: “Make the bosses MORE EPIC”.
 - Changes: all nine Iron Front bosses gain named phase-two patterns, a short armored transformation/opening tell, arrival and defeat effects, distinct synth stings, and a segmented health bar with an armor indicator. Existing level momentum improvements remain.
 - Validation: all nine arena fights and all nine full routes clear in the fixed-step pilot; desktop and phone HUD/pause checks pass. Boss quality panels still request more attack-family variety. Details: [epic boss build](boss-builds/contra-epic.md).
+
+## 2026-12-12 — Contra uniques + Arc caster
+
+- Feedback: "Can you add some unique enemies, one per contra level" and "give those enemies a cool new weapon also".
+- Changes: levels 8–16 each gain a signature species (two instances): Glass Wasp, Hive Spitter, Beam Moth, Crane Claw, Spore Burster, Drip Leech, Ember Turret, Skyhook Sniper, Vault Sentinel — every one telegraphed with its own counterplay. Every unique drops the new Arc caster (chain lightning, 60s temp gun on pickup); the Vault Sentinel's shield turns bolts and chain jumps away while raised.
+- Validation: pilot 18/18 wins on L8–16, determinism matched at 1800 frames, full suite 617 green. Human feel of turret fire and shield windows still open. Details: [contra uniques build](level-builds/contra-uniques.md).
+
+## 2026-12-12 — Player feel top five (genre research follow-up)
+
+- Feedback: "check the web for popular games like this one and give me advice for improvements", then "build the top items".
+- Item 1 audit: coyote time (110ms) and jump buffer (130ms) already existed for both players; locked in with a regression test instead of a rewrite.
+- Built: dodge dash (L / numpad 3 / gamepad RB, 150ms burst, gravity suspended, i-frames, 650ms cooldown); lock-aim strafing toggle (C / numpad 5 / gamepad LB, cyan gun tint while locked); Chill difficulty (third title-screen mode: 3 hearts, knockback hop, 1.2s blink i-frames, HUD hearts, pits still kill); pink wash on every bonkable enemy (bonk, shrike, bear raider) so the bonk rule reads at a glance.
+- Validation: tests/player-feel.test.cjs (13 tests), full gate green, pilot smoke 4/4 wins on L1/L8/L9/L16. Bot never sends dash/lock inputs, so dash feel and Chill heart pacing still want human runs.
+
+## 2026-12-12 — Expert playtest panel (five personas, agent-applied)
+
+- Feedback: "run some expert playtesters who love indie games and old arcade hits like this and metal slug".
+- Method: Jev panel unavailable (no TYPESAFE_API_KEY in env), so the five level-critic personas (Marlowe, Vic, Sam, Lex, Nadia) were applied by agents over fresh screenshots, build docs, and pilot telemetry. Unanimous ITERATE; Fun 2/4 across the board.
+- Consensus fixes: intro text wall over spawn lanes; tint-only telegraphs too small to read (shape tells needed, pink reserved for bonkables); two uniques per level is a cameo (pair with waves, trigger on lane entry); dash/lock/Chill human-unverified with cooldown-pip and hurt-burns-temp-gun asks; L9/L15/L16 death clusters need human audit. Full report: docs/level-builds/expert-playtest-panel.md.

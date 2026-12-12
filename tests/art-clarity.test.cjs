@@ -12,9 +12,24 @@ function importModule(fileName) {
 // One texture, one meaning: a sprite the player learns as lethal must never
 // also appear as a pickup, prop, platform, or a different hazard role.
 // Defaults mirror enemies/*.js (config.key || default).
+const UNIQUE_TEXTURES = {
+    glassWasp: 'glassWasp',
+    hiveSpitter: 'hiveSpitter',
+    beamMoth: 'beamMoth',
+    craneClaw: 'craneClaw',
+    sporeBurster: 'sporeBurster',
+    dripLeech: 'dripLeech',
+    emberTurret: 'emberTurret',
+    skySniper: 'skySniper',
+    vaultSentinel: 'vaultSentinel',
+};
+
 function textureForDynamic(entry) {
     if (entry.key) {
         return entry.key;
+    }
+    if (Object.hasOwn(UNIQUE_TEXTURES, entry.type)) {
+        return UNIQUE_TEXTURES[entry.type];
     }
     switch (entry.type) {
         case 'boarder':
@@ -49,6 +64,7 @@ function textureForDynamic(entry) {
             return 'railcart';
         case 'mine':
             return 'mineOrb';
+
         default:
             return 'rock';
     }

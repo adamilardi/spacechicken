@@ -550,7 +550,7 @@ export class BossDirector {
         scene.physics.add.overlap(chicken, scene.bossesGroup, this.touchBoss, null, this);
     }
 
-    touchBoss(_chicken, boss) {
+    touchBoss(chicken, boss) {
         const scene = this.scene;
         if (scene.isTransitioning || scene.getGameTime() < (scene.boarderGraceUntil || 0)) {
             return;
@@ -561,7 +561,7 @@ export class BossDirector {
         if (boss.bossState?.phase === 'dormant' || boss.bossState?.phase === 'shift') {
             return;
         }
-        scene.failFromHazard('boarder');
+        scene.failFromHazard('boarder', chicken);
     }
 
     damageBoss(boss) {

@@ -319,6 +319,8 @@ export const level = {
                     spread: 90,
                 },
             },
+            { type: 'hiveSpitter', x: 2250, y: 580 },
+            { type: 'hiveSpitter', x: 7160, y: 464 },
         ],
     },
 };
