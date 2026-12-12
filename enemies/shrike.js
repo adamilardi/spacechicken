@@ -1,5 +1,11 @@
 import { attachBonkMarker } from './bonk.js';
 
+function markShootable(sprite, config) {
+    if (config.shootable) {
+        sprite.shootable = true;
+    }
+}
+
 // Shrike: a bonkable cross-tier swooper. Hover-patrols the high tier,
 // flashes a red telegraph, swoops diagonally down onto the low tier, then
 // climbs back to its hover center and resumes the patrol. The Bear Raider
@@ -9,6 +15,7 @@ import { attachBonkMarker } from './bonk.js';
 export function spawn(builder, group, config) {
     const shrike = group.create(config.x, config.y, config.key || 'shrike');
     shrike.bonkable = true;
+    markShootable(shrike, config);
     shrike.bonkLock = false;
     shrike.body.allowGravity = false;
     shrike.setImmovable(true);
@@ -40,6 +47,7 @@ export function spawn(builder, group, config) {
         kind: 'hazard',
         type: 'shrike',
         bonkable: true,
+        shootable: Boolean(shrike.shootable),
         origin: { x: config.x, y: config.y },
         target: { x: homeX + swoopDX, y: homeY + swoopDY },
         durationMs: swoopMs,
@@ -86,12 +94,18 @@ export function spawn(builder, group, config) {
     const queue = (delay, fn) => {
         const event = builder.time.delayedCall(delay, () => {
             Phaser.Utils.Array.Remove(builder.dynamicHazardEvents, event);
+            if (!shrike.active || shrike.defeated) {
+                return;
+            }
             fn();
         });
         builder.dynamicHazardEvents.push(event);
     };
     const cycle = () => {
         queue(hoverMs, () => {
+            if (!shrike.active || shrike.defeated) {
+                return;
+            }
             if (shrike.bonkLock) {
                 cycle();
                 return;

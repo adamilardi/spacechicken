@@ -140,12 +140,12 @@ function makeChicken(overrides = {}) {
 
 test('an up aim fires a bolt straight up from above the chicken', async () => {
     const { combat, created } = await makeCombat();
-    const { GAME_CONSTANTS } = await importModule('Constants.js');
+    const { WEAPON_DEFS } = await importModule('GameUtils.js');
     const chicken = makeChicken({ aim: { x: 0, y: -1 } });
     combat.tryFirePhaser(chicken, 1000);
     assert.equal(created.length, 1);
     assert.equal(created[0].vx, 0);
-    assert.equal(created[0].vy, -GAME_CONSTANTS.PHASER_BOLT_SPEED);
+    assert.equal(created[0].vy, -WEAPON_DEFS.phaser.boltSpeed);
     assert.equal(created[0].x, 100);
     assert.ok(created[0].y < 100, 'bolt spawns above the chicken');
     close(created[0].rotation, -Math.PI / 2);

@@ -13,6 +13,7 @@ export const level = {
         BOMB_SPEED: 200,
         KILLZONE_HEIGHT: 36,
         PHASER: true,
+        RUN_SPEED: 195,
         CROWN_SHIELD: true,
         NEXT_LEVEL: 14,
     },
@@ -107,12 +108,17 @@ export const level = {
             { wave: 8, x: 5850 },
             { wave: 9, x: 7640 },
         ],
+        streamers: { key: 'skitterling', intervalMs: 3600, maxAlive: 3, aheadPx: 720 },
         dynamic: [
+            { type: 'mine', x: 2650, y: 395, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 3900, y: 343, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 5800, y: 421, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
             { type: 'boarder', key: 'skitterling', x: 400, y: 568, wave: 1 },
             { type: 'boarder', key: 'skitterling', x: 1000, y: 430, wave: 1 },
             { type: 'boarder', key: 'skitterling', x: 1600, y: 508, wave: 2 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 1700,
                 y: 470,
@@ -154,6 +160,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 3850,
                 y: 370,
@@ -193,6 +200,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 6380,
                 y: 276,
@@ -200,6 +208,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 5880,
                 y: 410,
@@ -227,6 +236,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 7050,
                 y: 170,
@@ -235,6 +245,7 @@ export const level = {
             { type: 'boarder', key: 'skitterling', x: 8290, y: 324, wave: 9 },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 1900,
                 y: 420,
                 sweep: { range: 60, duration: 1800 },
@@ -244,6 +255,7 @@ export const level = {
             },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 7700,
                 y: 340,
                 sweep: { range: 60, duration: 2000 },

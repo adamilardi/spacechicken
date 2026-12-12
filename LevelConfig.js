@@ -2,6 +2,15 @@ import { GAME_CONSTANTS } from './Constants.js';
 import { LEVEL_CONTENT, LEVEL_DEFINITIONS } from './levels/index.js';
 import { DAWN_PALETTE, DEFAULT_INSTRUCTIONS, DEFAULT_TOUCH_INSTRUCTIONS } from './levels/shared.js';
 
+// Contra overdrive fields: faster run speed and front streamers. Kept out
+// of the constructor so its branch count stays under the lint cap.
+function overdriveFields(def, content) {
+    return {
+        runSpeed: def.RUN_SPEED ?? GAME_CONSTANTS.PLAYER_VELOCITY_X,
+        streamers: content.streamers || null,
+    };
+}
+
 export class LevelConfig {
     constructor(level) {
         const def = LEVEL_DEFINITIONS[level];
@@ -12,6 +21,7 @@ export class LevelConfig {
         this.level = level;
         this.gravity = def.GRAVITY ?? GAME_CONSTANTS.PHYSICS_GRAVITY.y;
         this.maxJumps = GAME_CONSTANTS.MAX_JUMPS;
+        Object.assign(this, overdriveFields(def, content));
         this.nextLevel = def.NEXT_LEVEL;
         this.branch = Array.isArray(def.BRANCH) ? [...def.BRANCH] : null;
         this.world = {

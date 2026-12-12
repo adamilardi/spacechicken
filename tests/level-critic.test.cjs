@@ -192,7 +192,7 @@ test('quality gate refuses unsent screenshots and clone flaws', async () => {
         verdict: 'iterate',
         ...overrides,
     });
-    const reports = ['reviewer', 'veteran', 'casual', 'speedrunner'].map((persona) =>
+    const reports = ['reviewer', 'veteran', 'casual', 'speedrunner', 'arcade'].map((persona) =>
         report(persona)
     );
     assert.equal(panelPassed(reports, [], true), true);
@@ -200,21 +200,21 @@ test('quality gate refuses unsent screenshots and clone flaws', async () => {
     assert.equal(panelPassed(reports, [], undefined), false);
     assert.equal(panelPassed(reports, [], 1), false);
     assert.equal(panelPassed(reports, [{ id: 'clone-suspect', detail: 'x' }], true), false);
-    const rework = [...reports.slice(0, 3), report('speedrunner', { verdict: 'rework' })];
+    const rework = [...reports.slice(0, 4), report('speedrunner', { verdict: 'rework' })];
     assert.equal(panelPassed(rework, [], true), false);
-    const structural = [...reports.slice(0, 3), report('speedrunner', { flaw: 'blind' })];
+    const structural = [...reports.slice(0, 4), report('speedrunner', { flaw: 'blind' })];
     assert.equal(panelPassed(structural, [], true), false);
     const named = [
-        ...reports.slice(0, 2),
+        ...reports.slice(0, 3),
         report('casual', { flaw: 'flat' }),
         report('speedrunner', { flaw: 'flat' }),
     ];
     assert.equal(panelPassed(named, [], true), false);
-    const dull = ['reviewer', 'veteran', 'casual', 'speedrunner'].map((persona) =>
+    const dull = ['reviewer', 'veteran', 'casual', 'speedrunner', 'arcade'].map((persona) =>
         report(persona, { fun: 1.0 })
     );
     assert.equal(panelPassed(dull, [], true), false);
-    const loneCosmetic = [...reports.slice(0, 3), report('speedrunner', { flaw: 'flat' })];
+    const loneCosmetic = [...reports.slice(0, 4), report('speedrunner', { flaw: 'flat' })];
     assert.equal(panelPassed(loneCosmetic, [], true), true);
 });
 
@@ -317,7 +317,7 @@ test('news quality floors are stricter than campaign floors', async () => {
         verdict: 'iterate',
         ...overrides,
     });
-    const good = ['reviewer', 'veteran', 'casual', 'speedrunner'].map((p) => report(p));
+    const good = ['reviewer', 'veteran', 'casual', 'speedrunner', 'arcade'].map((p) => report(p));
     assert.equal(panelPassed(good, [], true), true);
     assert.equal(panelPassed(good, [], true, { news: true }), true);
     const dullNovelty = good.map((r) => ({ ...r, novelty: 1.1 }));
@@ -927,7 +927,7 @@ test('gate-open never counts as a completed crown route', async () => {
 
 test('report separates the quality gate from release eligibility', async () => {
     const { renderReport, assessEvidenceValidity } = await loadCritic();
-    const good = ['reviewer', 'veteran', 'casual', 'speedrunner'].map((persona) => ({
+    const good = ['reviewer', 'veteran', 'casual', 'speedrunner', 'arcade'].map((persona) => ({
         persona,
         name: persona,
         fun: 2.4,
@@ -1038,7 +1038,7 @@ test('news novelty floor separates clones from genuine departures', async () => 
         flaw: 'none',
         verdict: 'iterate',
     });
-    const personas = ['reviewer', 'veteran', 'casual', 'speedrunner'];
+    const personas = ['reviewer', 'veteran', 'casual', 'speedrunner', 'arcade'];
     assert.equal(
         panelPassed(
             personas.map((p) => report(p, 1.6)),

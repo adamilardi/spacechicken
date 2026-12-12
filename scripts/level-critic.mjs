@@ -1,6 +1,6 @@
 // Level critic run: mechanical novelty/fairness checks in code, a pilot
 // play capture, a screenshot beat sheet sent to Jev as image evidence,
-// a four-persona quality panel, and (for news levels) a fidelity panel
+// a five-persona quality panel, and (for news levels) a fidelity panel
 // that verifies the level against its source story. Usage:
 //   node scripts/level-critic.mjs <level-id> [--static] [--brief <path>]
 //   NEWS_BRIEF=docs/level-builds/17.md node scripts/level-critic.mjs 17
@@ -44,6 +44,12 @@ export const PERSONAS = [
         name: 'Lex (speedrunner)',
         profile:
             'Races full-game clears. Wants deterministic patterns, meaningful route choices, and no dead air. Hates forced waits, empty backtracking, and finales that sleep while the clock runs.',
+    },
+    {
+        id: 'arcade',
+        name: 'Nadia (Nintendo 2D arcade player)',
+        profile:
+            'Raised on NES/SNES 2D arcade: fixed jump arcs, one-hit deaths, memorize-the-pattern runs. Every gap is a promise the same input keeps; every death must teach a lesson executable next try. Wants enemies who shoot back, patterns that blink and can be learned, and power guns worth protecting. Reads generous checkpoints and double jumps as training wheels unless the timer, score, or streaks restore the stakes.',
     },
 ];
 
@@ -831,9 +837,9 @@ export function panelPassed(reports, flags, screenshotsSent, options = {}) {
     const means = panelMeans(list);
     const newsOk = !options.news || newsFloorFailures(list).length === 0;
     return Boolean(
-        list.length === 4 &&
+        list.length === PERSONAS.length &&
         reworks === 0 &&
-        flawless >= 3 &&
+        flawless >= PERSONAS.length - 1 &&
         structural === 0 &&
         means.fun >= 1.5 &&
         means.fairness >= 1.5 &&
@@ -1630,7 +1636,7 @@ export function diagnoseFinding({
     return {
         observedBehavior:
             evidence ||
-            `${voteCount || 0}/4 personas named "${flaw}" (${source}); telemetry outcome ${telemetry?.outcome || 'none'}, deaths ${telemetry?.deaths ?? 0}, maxX ${telemetry?.maxX ?? 0}.`,
+            `${voteCount || 0}/${PERSONAS.length} personas named "${flaw}" (${source}); telemetry outcome ${telemetry?.outcome || 'none'}, deaths ${telemetry?.deaths ?? 0}, maxX ${telemetry?.maxX ?? 0}.`,
         location,
         evidenceId: nearestShot ? nearestShot.file : (shots || [])[0]?.file || 'telemetry-only',
         confidence: corroborated ? 'medium' : 'low',
@@ -1688,7 +1694,7 @@ function fixesFromPanel(add, reports, shots, telemetry, analysis, ctx = {}) {
             telemetry,
             flags: ctx.flags || [],
         });
-        const evidence = `${count}/4 personas named "${flaw}"; ${shotEvidence(shots, flaw, telemetry, analysis)}`;
+        const evidence = `${count}/${PERSONAS.length} personas named "${flaw}"; ${shotEvidence(shots, flaw, telemetry, analysis)}`;
         const diagnosis = diagnoseFinding({
             flaw,
             source: corroborated ? 'quality' : 'investigation',

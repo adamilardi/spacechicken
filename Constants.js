@@ -11,7 +11,15 @@ export const GAME_CONSTANTS = {
     PHASER_COOLDOWN_MS: 220,
     PHASER_BOLT_SPEED: 560,
     PHASER_RANGE: 820,
-    PHASER_POOL_SIZE: 10,
+    PHASER_POOL_SIZE: 56,
+    // Kill-streak (Overdrive) window: kills chained inside this gap build
+    // the streak that pitches the pop sound up and scales the burst.
+    KILL_STREAK_WINDOW_MS: 2600,
+    KILL_STREAK_MILESTONE: 5,
+    // Every tenth chained kill pays an Overdrive reward: seconds of Halo.
+    KILL_STREAK_REWARD_EVERY: 10,
+    KILL_STREAK_REWARD_MS: 10000,
+    MINE_DEFAULT_RADIUS: 130,
     BOARDER_SPEED: 190,
     BOARDER_HOP_VELOCITY_Y: -320,
     BOARDER_HOP_RANGE_X: 230,

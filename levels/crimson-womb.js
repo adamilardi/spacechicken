@@ -13,6 +13,7 @@ export const level = {
         BOMB_SPEED: 200,
         KILLZONE_HEIGHT: 36,
         PHASER: true,
+        RUN_SPEED: 195,
         CROWN_SHIELD: true,
         NEXT_LEVEL: 13,
         BRANCH: [13, 16],
@@ -113,7 +114,10 @@ export const level = {
             { wave: 7, x: 7590 },
             { wave: 8, x: 9680 },
         ],
+        streamers: { key: 'gnawer', intervalMs: 4400, maxAlive: 2, aheadPx: 720 },
         dynamic: [
+            { type: 'mine', x: 2600, y: 313, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 10330, y: 93, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
             { type: 'boarder', key: 'gnawer', x: 550, y: 600, wave: 1 },
             { type: 'drip', x: 600, y: 510, interval: 1600, delay: 0 },
             { type: 'drip', x: 750, y: 510, interval: 1600, delay: 750 },
@@ -129,6 +133,7 @@ export const level = {
             { type: 'boarder', key: 'gnawer', x: 3100, y: 420, wave: 3 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 1250,
                 y: 390,
@@ -136,6 +141,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 3100,
                 y: 380,
@@ -163,6 +169,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 5450,
                 y: 220,
@@ -188,6 +195,7 @@ export const level = {
             { type: 'drip', x: 9600, y: 164, interval: 1600, delay: 750 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 7920,
                 y: 220,
@@ -195,6 +203,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 10330,
                 y: 110,
@@ -210,6 +219,7 @@ export const level = {
             { type: 'boarder', key: 'gnawer', x: 10330, y: 178, wave: 8 },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 4400,
                 y: 320,
                 sweep: { range: 70, duration: 1800 },
@@ -219,6 +229,7 @@ export const level = {
             },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 8150,
                 y: 140,
                 sweep: { range: 60, duration: 2000 },

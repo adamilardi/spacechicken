@@ -158,6 +158,92 @@ export class EffectsManager {
         });
     }
 
+    // Boarder kill burst that grows with the streak: a quiet puff for a
+    // lone kill, a ringed detonation once the chain is rolling.
+    emitKillBurst(x, y, streak = 1) {
+        const tier = Math.min(Math.max(1, streak || 1), 12);
+        this.burst({
+            x,
+            y,
+            count: 6 + tier * 2,
+            texture: 'particleSpark',
+            tint: [0xffb15a, 0xffd24a, 0xffffff, 0x7af6ff],
+            speedMin: 50,
+            speedMax: 120 + tier * 14,
+            lifeMin: 200,
+            lifeMax: 380 + tier * 22,
+            scale: 0.9 + tier * 0.06,
+            endScale: 0.1,
+            blend: true,
+        });
+        if (tier >= 5) {
+            this.bossRing(x, y, 0xffd24a);
+        }
+        return this.burst({
+            x,
+            y,
+            count: 3 + Math.floor(tier / 2),
+            texture: 'particleSoft',
+            tint: [0xe8f6ff, 0xc5e4ff],
+            speedMin: 20,
+            speedMax: 60,
+            lifeMin: 180,
+            lifeMax: 300,
+            scale: 1,
+            endScale: 0.1,
+            blend: true,
+        });
+    }
+
+    emitExplosion(x, y) {
+        this.burst({
+            x,
+            y,
+            count: 26,
+            texture: 'particleSpark',
+            tint: [0xff9a4a, 0xffd24a, 0xffffff, 0xff5522],
+            speedMin: 60,
+            speedMax: 240,
+            lifeMin: 260,
+            lifeMax: 520,
+            scale: 1.3,
+            endScale: 0.1,
+            blend: true,
+        });
+        this.bossRing(x, y, 0xff9a4a);
+        return this.burst({
+            x,
+            y,
+            count: 10,
+            texture: 'particleSoft',
+            tint: [0xffb15a, 0xe8f6ff],
+            speedMin: 24,
+            speedMax: 90,
+            lifeMin: 240,
+            lifeMax: 420,
+            scale: 1.2,
+            endScale: 0.1,
+            blend: true,
+        });
+    }
+
+    emitBoltTrail(x, y, tint = 0x7af6ff) {
+        return this.burst({
+            x,
+            y,
+            count: 1,
+            texture: 'particleSpark',
+            tint: [tint, 0xffffff],
+            speedMin: 5,
+            speedMax: 20,
+            lifeMin: 140,
+            lifeMax: 220,
+            scale: 0.7,
+            endScale: 0.1,
+            blend: true,
+        });
+    }
+
     emitBombTrail(x, y) {
         return this.burst({
             x,

@@ -13,6 +13,7 @@ export const level = {
         BOMB_SPEED: 200,
         KILLZONE_HEIGHT: 36,
         PHASER: true,
+        RUN_SPEED: 195,
         CROWN_SHIELD: true,
         NEXT_LEVEL: 12,
     },
@@ -114,7 +115,11 @@ export const level = {
             { wave: 7, x: 6800 },
             { wave: 8, x: 9350 },
         ],
+        streamers: { key: 'spireWarden', intervalMs: 4400, maxAlive: 2, aheadPx: 720 },
         dynamic: [
+            { type: 'mine', x: 2100, y: 455, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 3900, y: 475, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 10460, y: 409, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
             { type: 'boarder', key: 'spireWarden', x: 700, y: 540, wave: 1 },
             { type: 'boarder', key: 'spireWarden', x: 1300, y: 412, wave: 1 },
             { type: 'boarder', key: 'spireWarden', x: 2250, y: 540, wave: 2 },
@@ -145,6 +150,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 1400,
                 y: 360,
@@ -152,6 +158,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 2500,
                 y: 480,
@@ -159,6 +166,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 2900,
                 y: 570,
                 patrol: { x: 3020, duration: 1400 },
@@ -245,6 +253,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 4500,
                 y: 430,
@@ -252,6 +261,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 4500,
                 y: 644,
                 patrol: { x: 4620, duration: 1400 },
@@ -306,6 +316,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 8100,
                 y: 334,
@@ -313,6 +324,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 10200,
                 y: 450,
@@ -320,6 +332,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 8600,
                 y: 564,
                 patrol: { x: 8720, duration: 1400 },
@@ -348,6 +361,7 @@ export const level = {
             { type: 'boarder', key: 'spireWarden', x: 7750, y: 416, wave: 7 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 7620,
                 y: 320,
@@ -356,6 +370,7 @@ export const level = {
             { type: 'boarder', key: 'spireWarden', x: 10000, y: 384, wave: 8 },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 2400,
                 y: 360,
                 sweep: { range: 60, duration: 1800 },
@@ -365,6 +380,7 @@ export const level = {
             },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 8900,
                 y: 330,
                 sweep: { range: 70, duration: 2000 },

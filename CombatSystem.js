@@ -1,10 +1,12 @@
 import { GAME_CONSTANTS } from './Constants.js';
 import {
+    POD_TINTS,
     WEAPON_DEFS,
     activeWeaponId,
     aimVector,
     nextWeaponId,
     plateBlocksBolt,
+    steerHomingBolt,
     tempGunMsLeft,
     weaponsForLevel,
 } from './GameUtils.js';
@@ -265,10 +267,11 @@ export class CombatSystem {
         if (!chicken?.active || chicken.body?.enable === false || !scene.phaserBolts) {
             return;
         }
-        if (now - (chicken.lastPhaserAt || 0) < GAME_CONSTANTS.PHASER_COOLDOWN_MS) {
+        const def = WEAPON_DEFS[this.weaponOf(chicken)] || WEAPON_DEFS.phaser;
+        const cooldownMs = def.cooldownMs ?? GAME_CONSTANTS.PHASER_COOLDOWN_MS;
+        if (now - (chicken.lastPhaserAt || 0) < cooldownMs) {
             return;
         }
-        const def = WEAPON_DEFS[this.weaponOf(chicken)] || WEAPON_DEFS.phaser;
         const aim = chicken.aim || { x: chicken.flipX ? -1 : 1, y: 0 };
         const fan = def.spread > 0 ? def.spread : 0;
         const shots =
@@ -285,7 +288,7 @@ export class CombatSystem {
         }
         if (fired) {
             chicken.lastPhaserAt = now;
-            scene.audioManager?.playPhaserSound?.();
+            scene.audioManager?.playPhaserSound?.(def.id);
         }
     }
 
@@ -306,13 +309,17 @@ export class CombatSystem {
         if (!bolt) {
             return false;
         }
-        const speed = GAME_CONSTANTS.PHASER_BOLT_SPEED;
+        const speed = def.boltSpeed ?? GAME_CONSTANTS.PHASER_BOLT_SPEED;
         const velocityX = aim.x * speed - aim.y * fanY;
         const velocityY = aim.y * speed + aim.x * fanY;
         const spawnX = chicken.x + aim.x * 22;
         const spawnY = chicken.y + aim.y * 22 + (aim.y === 0 ? 2 : 0);
         bolt.setTexture?.(def.bolt);
         bolt.pierceLeft = def.pierce > 0 ? def.pierce : 0;
+        bolt.weaponId = def.id;
+        bolt.maxRange = def.range ?? GAME_CONSTANTS.PHASER_RANGE;
+        bolt.splashRadius = def.splash > 0 ? def.splash : 0;
+        bolt.homingTurn = def.homing > 0 ? def.homing : 0;
         bolt.lastBossHit = null;
         bolt.setActive?.(true);
         bolt.setVisible?.(true);
@@ -351,18 +358,31 @@ export class CombatSystem {
 
     stepPhaserBolts() {
         const scene = this.scene;
+        const now = scene.getGameTime?.() || 0;
         const bolts = scene.phaserBolts?.getChildren?.() || [];
         for (let i = 0; i < bolts.length; i++) {
             const bolt = bolts[i];
             if (!bolt?.active) {
                 continue;
             }
+            if (bolt.homingTurn > 0) {
+                this.steerHomingBolt(bolt);
+            }
+            if (now - (bolt.trailAt || 0) >= 45) {
+                bolt.trailAt = now;
+                scene.effectsManager?.emitBoltTrail?.(
+                    bolt.x,
+                    bolt.y,
+                    POD_TINTS[bolt.weaponId] || 0x7af6ff
+                );
+            }
             const traveled = Math.hypot(
                 bolt.x - (bolt.bornX ?? bolt.x),
                 bolt.y - (bolt.bornY ?? bolt.y)
             );
+            const maxRange = bolt.maxRange ?? GAME_CONSTANTS.PHASER_RANGE;
             if (
-                traveled > GAME_CONSTANTS.PHASER_RANGE ||
+                traveled > maxRange ||
                 bolt.x < -20 ||
                 bolt.x > scene.worldWidth + 20 ||
                 bolt.y < -20 ||
@@ -370,6 +390,70 @@ export class CombatSystem {
             ) {
                 scene.effectsManager?.emitPhaserImpact?.(bolt.x, bolt.y);
                 this.recycleBolt(bolt);
+            }
+        }
+    }
+
+    // Halo bolts bend toward the nearest live target. The turn budget is
+    // per fixed 60Hz step, matching the fast-simulation clock.
+    steerHomingBolt(bolt) {
+        const target = this.homingTarget(bolt);
+        if (!target) {
+            return;
+        }
+        const vx = bolt.body?.velocity?.x ?? bolt.vx ?? 0;
+        const vy = bolt.body?.velocity?.y ?? bolt.vy ?? 0;
+        const steered = steerHomingBolt(
+            vx,
+            vy,
+            bolt.x,
+            bolt.y,
+            target.x,
+            target.y,
+            bolt.homingTurn / 60
+        );
+        bolt.setVelocity?.(steered.x, steered.y);
+        bolt.setRotation?.(Math.atan2(steered.y, steered.x));
+        bolt.setFlipX?.(steered.x < 0);
+    }
+
+    homingTarget(bolt) {
+        const scene = this.scene;
+        let best = null;
+        let bestDist = 460;
+        const consider = (entry) => {
+            if (!entry?.active || entry.defeated || entry.bossDefeated) {
+                return;
+            }
+            const dist = Math.hypot((entry.x ?? 0) - bolt.x, (entry.y ?? 0) - bolt.y);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = entry;
+            }
+        };
+        for (const alien of scene.boardersGroup?.getChildren?.() || []) {
+            consider(alien);
+        }
+        for (const boss of scene.bossesGroup?.getChildren?.() || []) {
+            consider(boss);
+        }
+        return best;
+    }
+
+    // Nova orbs burst on impact: every nearby boarder goes down with the
+    // direct hit. The direct victim is already defeated by the caller.
+    explodeNova(x, y, radius) {
+        const scene = this.scene;
+        if (!radius || x == null || y == null) {
+            return;
+        }
+        scene.effectsManager?.emitExplosion?.(x, y);
+        for (const alien of scene.boardersGroup?.getChildren?.() || []) {
+            if (!alien?.active || alien.defeated) {
+                continue;
+            }
+            if (Math.hypot(alien.x - x, alien.y - y) <= radius) {
+                scene.defeatBoarder(alien);
             }
         }
     }
@@ -415,6 +499,9 @@ export class CombatSystem {
             scene.effectsManager?.emitPhaserImpact?.(impactX, impactY);
         }
         scene.damageBoss(boss);
+        if (bolt?.splashRadius > 0) {
+            this.explodeNova(impactX, impactY, bolt.splashRadius);
+        }
     }
 
     phaserHitsShootable(bolt, hazard) {
@@ -427,8 +514,65 @@ export class CombatSystem {
             scene.effectsManager?.emitPhaserImpact?.(bolt.x, bolt.y);
         }
         hazard.defeated = true;
+        const blast =
+            hazard.explosiveRadius > 0
+                ? { x: hazard.x, y: hazard.y, radius: hazard.explosiveRadius }
+                : null;
         scene.tweens?.killTweensOf?.(hazard);
         hazard.destroy?.();
+        if (blast) {
+            this.detonateMine(blast.x, blast.y, blast.radius);
+        }
+    }
+
+    // Mine detonation: the pack inside the radius goes down, neighbouring
+    // mines chain, and a chicken standing inside the inner ring burns.
+    // Bolts reach far past the inner ring, so shooting from range is safe.
+    detonateMine(x, y, radius) {
+        const scene = this.scene;
+        if (!radius || x == null || y == null) {
+            return;
+        }
+        scene.effectsManager?.emitExplosion?.(x, y);
+        for (const alien of scene.boardersGroup?.getChildren?.() || []) {
+            if (
+                alien?.active &&
+                !alien.defeated &&
+                Math.hypot(alien.x - x, alien.y - y) <= radius
+            ) {
+                scene.defeatBoarder(alien);
+            }
+        }
+        const chained = [];
+        for (const hazard of scene.dynamicHazardsGroup?.getChildren?.() || []) {
+            if (
+                hazard?.active &&
+                !hazard.defeated &&
+                hazard.explosiveRadius > 0 &&
+                Math.hypot(hazard.x - x, hazard.y - y) <= radius
+            ) {
+                chained.push(hazard);
+            }
+        }
+        for (const hazard of chained) {
+            hazard.defeated = true;
+            const blastX = hazard.x;
+            const blastY = hazard.y;
+            const blastRadius = hazard.explosiveRadius;
+            scene.tweens?.killTweensOf?.(hazard);
+            hazard.destroy?.();
+            this.detonateMine(blastX, blastY, blastRadius);
+        }
+        const hurt = radius * 0.62;
+        for (const chicken of [scene.player, scene.player2]) {
+            if (
+                chicken?.active &&
+                chicken.body?.enable !== false &&
+                Math.hypot((chicken.x ?? Number.MAX_SAFE_INTEGER) - x, (chicken.y ?? 0) - y) <= hurt
+            ) {
+                scene.failFromHazard?.('hazard');
+            }
+        }
     }
 
     consumeBolt(bolt, piercing) {
@@ -465,5 +609,8 @@ export class CombatSystem {
             scene.effectsManager?.emitPhaserImpact?.(impactX, impactY);
         }
         scene.defeatBoarder(alien);
+        if (bolt?.splashRadius > 0) {
+            this.explodeNova(impactX, impactY, bolt.splashRadius);
+        }
     }
 }

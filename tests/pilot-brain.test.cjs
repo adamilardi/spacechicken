@@ -47,7 +47,6 @@ test('the pilot holds still through terminal states', async () => {
         makeSnap({ gameOver: true }),
         makeSnap({ pendingLevel: 2 }),
         makeSnap({ dying: true }),
-        makeSnap({ awaitingBranch: true, branchOptions: [13, 16] }),
         makeSnap({ ready: false }),
         null,
     ]) {
@@ -59,6 +58,17 @@ test('the pilot holds still through terminal states', async () => {
             start: false,
         });
     }
+});
+
+test('the pilot answers the branch fork instead of stalling on it', async () => {
+    const { createPilotState, decidePilotInput } = await importModule('scripts/pilot-brain.mjs');
+    const input = decidePilotInput(
+        makeSnap({ awaitingBranch: true, branchOptions: [13, 16] }),
+        createPilotState()
+    );
+    assert.equal(input.branch, 1);
+    assert.equal(input.left, false);
+    assert.equal(input.right, false);
 });
 
 test('the pilot runs toward the crown on flat ground', async () => {

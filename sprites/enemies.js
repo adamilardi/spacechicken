@@ -593,6 +593,40 @@ export function paintSpireWarden(ctx) {
     ctx.fill();
 }
 
+export function paintMineOrb(ctx) {
+    // Spore mine: a spiked naval-mine silhouette volt spheres never wear —
+    // eight spikes, a riveted band, and a hot red core so it reads as
+    // "shoot it and it bursts" at a glance.
+    ctx.fillStyle = '#23202e';
+    ctx.strokeStyle = '#4a4358';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.moveTo(24 + Math.cos(a) * 10, 24 + Math.sin(a) * 10);
+        ctx.lineTo(24 + Math.cos(a) * 21, 24 + Math.sin(a) * 21);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#2c2838';
+    ctx.beginPath();
+    ctx.arc(24, 24, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ff9a4a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(24, 24, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ff5533';
+    ctx.beginPath();
+    ctx.arc(24, 24, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.beginPath();
+    ctx.arc(24, 24, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+}
+
 export function paintVoltOrb(ctx) {
     // Lethal drone: a red-hot core and heavy sparks. The center stays red
     // so it never reads as a shootable lens or a gold pickup.
@@ -1447,4 +1481,5 @@ export const ENEMY_SPRITES = [
     ['railcart', 64, 40, paintRailcart],
     ['railShot', 8, 16, paintRailShot],
     ['voltOrb', 48, 48, paintVoltOrb],
+    ['mineOrb', 48, 48, paintMineOrb],
 ];

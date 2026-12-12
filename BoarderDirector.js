@@ -1,6 +1,14 @@
 import { GAME_CONSTANTS } from './Constants.js';
 import { boarderGroundMove } from './BoarderNavigation.js';
-import { boarderEntryY, boarderSteering, boarderYields, nextBoarderWave } from './GameUtils.js';
+import {
+    WEAPON_DEFS,
+    boarderEntryY,
+    boarderSteering,
+    boarderYields,
+    killStreakTitle,
+    nextBoarderWave,
+} from './GameUtils.js';
+import { spawn as spawnBoarder } from './enemies/boarder.js';
 
 // Alien boarders: spawning waves, steering, aggro, defeat. Mutable game state
 // (groups, players, managers) lives on the scene; the director owns only its
@@ -81,7 +89,7 @@ export class BoarderDirector {
         scene.physics.add.overlap(chicken, scene.boardersGroup, this.touchBoarder, null, this);
     }
 
-    defeatBoarder(alien) {
+    defeatBoarder(alien, reason) {
         const scene = this.scene;
         if (!alien?.active || alien.defeated) {
             return;
@@ -96,10 +104,14 @@ export class BoarderDirector {
             alien.body.enable = false;
         }
         alien.setVelocity?.(0, 0);
-        scene.audioManager?.playBoarderPop?.();
-        scene.effectsManager?.emitJumpPuff?.(alien.x, alien.y);
+        const streak = this.noteKillStreak(reason);
+        scene.audioManager?.playBoarderPop?.(streak);
+        if (scene.effectsManager?.emitKillBurst) {
+            scene.effectsManager.emitKillBurst(alien.x, alien.y, streak);
+        } else {
+            scene.effectsManager?.emitJumpPuff?.(alien.x, alien.y);
+        }
         scene.releaseCrownShieldIfCleared?.();
-        scene.effectsManager?.emitJumpPuff?.(alien.x, alien.y);
         scene.tweens?.add?.({
             targets: alien,
             alpha: 0,
@@ -109,6 +121,50 @@ export class BoarderDirector {
                 alien.setVisible?.(false);
             },
         });
+    }
+
+    // Overdrive streak: shot kills chained inside the window climb a
+    // counter that pitches the pop up and banners every milestone.
+    // Boarders that fall out of the world never feed it.
+    noteKillStreak(reason) {
+        const scene = this.scene;
+        if (reason === 'fall') {
+            return scene.killStreak || 0;
+        }
+        const now = scene.getGameTime?.() || 0;
+        const within = now - (scene.killStreakAt || 0) <= GAME_CONSTANTS.KILL_STREAK_WINDOW_MS;
+        scene.killStreak = within ? (scene.killStreak || 0) + 1 : 1;
+        scene.killStreakAt = now;
+        const milestone = GAME_CONSTANTS.KILL_STREAK_MILESTONE || 5;
+        if (scene.killStreak % milestone === 0) {
+            scene.uiManager?.showLevelBanner?.(
+                `${killStreakTitle(scene.killStreak)} x${scene.killStreak}`,
+                'Keep moving — they keep coming'
+            );
+            scene.audioManager?.playWaveSound?.();
+        }
+        const rewardEvery = GAME_CONSTANTS.KILL_STREAK_REWARD_EVERY || 10;
+        if (scene.killStreak % rewardEvery === 0) {
+            this.grantOverdriveGun();
+        }
+        return scene.killStreak;
+    }
+
+    // Streak payoff: every tenth chained kill arms the lead chicken with
+    // seconds of Halo fire — the streak stops being only a sound ladder.
+    grantOverdriveGun() {
+        const scene = this.scene;
+        const chicken = scene.player;
+        if (!chicken?.active) {
+            return;
+        }
+        const now = scene.getGameTime?.() || 0;
+        const rewardMs = GAME_CONSTANTS.KILL_STREAK_REWARD_MS || 10000;
+        chicken.tempGun = { id: 'halo', until: now + rewardMs };
+        chicken.phaserSprite?.setTexture?.(WEAPON_DEFS.halo.gun);
+        scene.uiManager?.updateWeaponLabel?.(
+            `${WEAPON_DEFS.halo.name} ${Math.round(rewardMs / 1000)}s`
+        );
     }
 
     touchBoarder(_chicken, alien) {
@@ -158,6 +214,7 @@ export class BoarderDirector {
             return;
         }
         this.updateBoarderWaves();
+        this.updateStreamers();
         const aliens = scene.boardersGroup?.getChildren?.() || [];
         if (!aliens.length) {
             return;
@@ -224,7 +281,7 @@ export class BoarderDirector {
             return;
         }
         if (alien.y > this.scene.killZoneFallY) {
-            this.defeatBoarder(alien);
+            this.defeatBoarder(alien, 'fall');
             return;
         }
         clampSummonToArena(alien);
@@ -471,6 +528,108 @@ export class BoarderDirector {
         scene.audioManager?.duckMusic?.(160);
     }
 
+    // Front streamers: contra pressure that keeps arriving from ahead of
+    // the runner, so standing still and sniping stops working. Runners
+    // drop onto the lead chicken's own tier ahead of it, capped live,
+    // and hold during boss fights and inside the finale sanctum. They
+    // never count as crown guards, so the shield math is untouched.
+    updateStreamers() {
+        const scene = this.scene;
+        const cfg = scene.levelConfig?.streamers;
+        if (!cfg || !scene.boardersGroup || !scene.worldBuilder) {
+            return;
+        }
+        const now = scene.getGameTime?.() || 0;
+        const interval = cfg.intervalMs || 4000;
+        if (scene.nextStreamerAt == null) {
+            scene.nextStreamerAt = now + interval;
+        }
+        const paused =
+            scene.awaitingStart ||
+            scene.gameOver ||
+            scene.isTransitioning ||
+            scene.boardersDisarmed ||
+            this.bossFightLive();
+        if (paused) {
+            scene.nextStreamerAt = now + interval;
+            return;
+        }
+        if (now < scene.nextStreamerAt) {
+            return;
+        }
+        scene.nextStreamerAt = now + interval;
+        const lead = this.leadChickenX();
+        const crownX = scene.crown?.x ?? scene.levelConfig?.crown?.x;
+        if (crownX != null && lead >= crownX - 1000) {
+            return;
+        }
+        if (this.liveStreamerCount() >= (cfg.maxAlive || 2)) {
+            return;
+        }
+        this.spawnStreamer(cfg, lead, now);
+    }
+
+    bossFightLive() {
+        return (this.scene.bossesGroup?.getChildren?.() || []).some(
+            (boss) => boss?.active && !boss.bossDefeated
+        );
+    }
+
+    liveStreamerCount() {
+        return (this.scene.boardersGroup?.getChildren?.() || []).filter(
+            (alien) => alien?.streamer && alien.active && !alien.defeated
+        ).length;
+    }
+
+    spawnStreamer(cfg, leadX, now) {
+        const scene = this.scene;
+        const lead = [scene.player, scene.player2]
+            .filter((chicken) => chicken?.active && chicken.body?.enable !== false)
+            .sort((a, b) => b.x - a.x)[0];
+        if (!lead) {
+            return null;
+        }
+        const feetY = lead.body?.bottom ?? lead.y + 16;
+        const spawnX = leadX + (cfg.aheadPx || 720);
+        const top = this.streamerDeckTop(spawnX, feetY);
+        if (top == null) {
+            return null;
+        }
+        const alien = spawnBoarder(scene.worldBuilder, scene.boardersGroup, {
+            x: spawnX,
+            y: top - 150,
+            key: cfg.key || 'boarder',
+            wave: 1,
+        });
+        if (!alien) {
+            return null;
+        }
+        alien.streamer = true;
+        alien.aggro = true;
+        alien.spawnGraceUntil = now + 600;
+        alien.setFlipX?.(true);
+        return alien;
+    }
+
+    // The deck under the spawn point closest to the runner's own tier.
+    // No deck within a tier's reach means no spawn this beat.
+    streamerDeckTop(x, feetY) {
+        let best = null;
+        let bestGap = Infinity;
+        for (const platform of this.scene.platforms?.getChildren?.() || []) {
+            const body = platform.body;
+            if (!body || body.enable === false || x < body.left || x > body.right) {
+                continue;
+            }
+            const gap = Math.abs(body.top - feetY);
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = body.top;
+            }
+        }
+        return bestGap <= 400 ? best : null;
+    }
+
     releaseBoarderWave(wave) {
         const scene = this.scene;
         const aliens = scene.boardersGroup?.getChildren?.() || [];
@@ -557,6 +716,10 @@ export class BoarderDirector {
 
     resetBoarders() {
         const scene = this.scene;
+        scene.killStreak = 0;
+        scene.killStreakAt = 0;
+        scene.nextStreamerAt =
+            (scene.getGameTime?.() || 0) + (scene.levelConfig?.streamers?.intervalMs || 4000);
         const aliens = scene.boardersGroup?.getChildren?.() || [];
         // Restore the checkpoint's encounter before the player resumes. Releasing
         // old waves afterwards drops enemies onto a player already running ahead.
@@ -570,6 +733,19 @@ export class BoarderDirector {
         for (let i = 0; i < aliens.length; i++) {
             const alien = aliens[i];
             if (!alien) {
+                continue;
+            }
+            // Streamers belong to the life that spawned them: a retry
+            // starts clean instead of reviving runners ahead of the pad.
+            if (alien.streamer) {
+                alien.defeated = true;
+                alien.aggro = false;
+                alien.setActive?.(false);
+                alien.setVisible?.(false);
+                alien.setVelocity?.(0, 0);
+                if (alien.body) {
+                    alien.body.enable = false;
+                }
                 continue;
             }
             // Checkpoint retries keep earned kills, including enemies behind us.

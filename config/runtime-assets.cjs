@@ -138,6 +138,7 @@ const rootFiles = Object.freeze([
     'enemies/bear-raider.js',
     'enemies/shrike.js',
     'enemies/generic.js',
+    'enemies/mine.js',
     'enemies/index.js',
     'InputController.js',
     'GamepadController.js',

@@ -69,6 +69,19 @@ export function createPilotState() {
     };
 }
 
+// The snapshot's authored run speed (contra levels run faster than the
+// opening voyage). Every jump/beam prediction divides by this, never a
+// hardcoded pace, so the brain flies the level that actually loaded.
+function runSpeedOf(snap) {
+    return snap?.physics?.runSpeedX || 160;
+}
+
+// The current gun's bolt reach from the snapshot combat block (guns now
+// carry their own range); falls back to the legacy 820px reach.
+function boltRangeOf(snap) {
+    return snap?.combat?.range || 820;
+}
+
 function supportAt(x, y, platforms) {
     for (let i = 0; i < platforms.length; i++) {
         const plat = platforms[i];
@@ -210,7 +223,7 @@ function blockerHoldsArc(player, blocker) {
 }
 
 // Contra aim distilled from the L7 JEV traces: bolts fly horizontally
-// from your facing with ~820px range, so hold fire while a live boarder
+// from your facing with the current gun's range, so hold fire while a live boarder
 // (cyan chest ring) is ahead of you and roughly level. Gated on the
 // level flag so non-phaser levels behave exactly as before. Returns the
 // nearest in-lane boarder distance ahead, or -1 when the lane is clear.
@@ -229,7 +242,7 @@ function boarderAhead(player, dir, snap) {
             continue;
         }
         const ahead = (item.x - player.x) * dir;
-        if (ahead > 0 && ahead <= 820 && Math.abs(item.y - player.y) < 70) {
+        if (ahead > 0 && ahead <= boltRangeOf(snap) && Math.abs(item.y - player.y) < 70) {
             nearest = nearest < 0 ? ahead : Math.min(nearest, ahead);
         }
     }
@@ -1011,7 +1024,7 @@ function hopClearsOverhead(player, blocker, snap, dist) {
     if (!(gravity > 0)) {
         return false;
     }
-    const t = dist / 160;
+    const t = dist / runSpeedOf(snap);
     const rise = 330 * t - (gravity / 2) * t * t;
     if (!(rise > 0)) {
         return false;
@@ -1494,7 +1507,7 @@ function hopTouchdownClear(player, snap, below) {
     if (!Number.isFinite(t)) {
         return true;
     }
-    const tx = player.x + dir * 160 * t;
+    const tx = player.x + dir * runSpeedOf(snap) * t;
     // The hop may sail past this deck onto the next: any deck catching
     // tx near the arc height lands it (deck tops within a jump of each
     // other shift tx by under 15px).
@@ -1720,7 +1733,7 @@ function chaserUnderTouchdown(player, aggro, snap, platforms, dir) {
     // hovering vx project truthfully (a hover's vertical touchdown
     // far from the guard is no threat).
     const vx = Number.isFinite(player.vx) ? player.vx : 0;
-    const drift = vx * dir < 0 ? dir * 160 : vx;
+    const drift = vx * dir < 0 ? dir * runSpeedOf(snap) : vx;
     const imminent = touchdownDeck({ ...player, vx: drift }, snap, decks);
     if (imminent != null && imminent !== deck) {
         return false;
@@ -2046,7 +2059,7 @@ function jumpBallistics(snap) {
         return { rise: 130, range: 264 };
     }
     const rise = Math.min(260, Math.round((330 * 330) / (2 * gravity)));
-    const range = Math.round((2 * 330 * 160) / gravity);
+    const range = Math.round((2 * 330 * runSpeedOf(snap)) / gravity);
     return { rise, range };
 }
 
@@ -2065,9 +2078,9 @@ function laserLeapMove(player, left, right, cooling) {
 
 // Inside a beam span: sit tight only while cooling with margin to
 // spare, else rush out the nearest edge.
-function laserInsideMove(player, left, right, cooling, windowMs) {
+function laserInsideMove(player, left, right, cooling, windowMs, speed = 160) {
     const nearEdge = Math.min(player.x - left, right - player.x);
-    const exitMs = (nearEdge / 160) * 1000 + 400;
+    const exitMs = (nearEdge / speed) * 1000 + 400;
     if (cooling && windowMs > exitMs + 600) {
         return null;
     }
@@ -2103,7 +2116,7 @@ function laserWindowCovers(player, item, snap, dir, spanWidth) {
             return item.timeUntilPhaseChangeMs >= dwell * 1000 + 350;
         }
         const takeoff = beamBandDwell(
-            { x: player.x, y: player.y, vx: dir * 160, vy: -330 },
+            { x: player.x, y: player.y, vx: dir * runSpeedOf(snap), vy: -330 },
             item,
             snap,
             dir
@@ -2115,7 +2128,7 @@ function laserWindowCovers(player, item, snap, dir, spanWidth) {
     if (!item.active || item.enable === false) {
         return false;
     }
-    return item.timeUntilPhaseChangeMs >= (spanWidth / 160) * 1000 + 350;
+    return item.timeUntilPhaseChangeMs >= (spanWidth / runSpeedOf(snap)) * 1000 + 350;
 }
 
 // Beam proximity reach: grounded pilots run to the edge in any phase
@@ -2203,7 +2216,7 @@ function beamBandDwell(player, item, snap, dir) {
         return Number.POSITIVE_INFINITY;
     }
     const vx = Number.isFinite(player.vx) ? player.vx : 0;
-    const approach = vx * dir > 40 ? vx : dir * 160;
+    const approach = vx * dir > 40 ? vx : dir * runSpeedOf(snap);
     if (approach === 0) {
         return Number.POSITIVE_INFINITY;
     }
@@ -2250,7 +2263,7 @@ function beamArcClears(player, item, snap, dir) {
         return false;
     }
     const vx = Number.isFinite(player.vx) ? player.vx : 0;
-    const approach = vx * dir > 40 ? vx : dir * 160;
+    const approach = vx * dir > 40 ? vx : dir * runSpeedOf(snap);
     const vy = Number.isFinite(player.vy) ? player.vy : 0;
     let tEnter;
     let tExit;
@@ -2289,7 +2302,12 @@ function beamArcClears(player, item, snap, dir) {
 function takeoffThreatensBeam(player, dir, item, snap) {
     return (
         player.grounded &&
-        beamBandDwell({ x: player.x, y: player.y, vx: dir * 160, vy: -330 }, item, snap, dir) > 0
+        beamBandDwell(
+            { x: player.x, y: player.y, vx: dir * runSpeedOf(snap), vy: -330 },
+            item,
+            snap,
+            dir
+        ) > 0
     );
 }
 
@@ -2419,12 +2437,19 @@ function laserEntryMove(player, dir, item, snap, spanWidth, inside, left, right)
         if (landingBelow(player, platforms, snap) == null) {
             return 'leap';
         }
-        return laserInsideMove(player, left, right, cooling, beamWindowMs(item, cooling));
+        return laserInsideMove(
+            player,
+            left,
+            right,
+            cooling,
+            beamWindowMs(item, cooling),
+            runSpeedOf(snap)
+        );
     }
     const spanDeck = supportAt((left + right) / 2, player.y + 6, platforms) != null;
     if (!dormant && spanDeck) {
         const windowMs = beamWindowMs(item, cooling);
-        const crossMs = (spanWidth / 160) * 1000 + 350;
+        const crossMs = (spanWidth / runSpeedOf(snap)) * 1000 + 350;
         if (cooling && windowMs >= crossMs) {
             return null;
         }
@@ -2440,7 +2465,7 @@ function laserEntryMove(player, dir, item, snap, spanWidth, inside, left, right)
     // so leap only on a dark window verified to cover the transit —
     // leaping into a phase flip dies. Otherwise hold for the next
     // dark (grounded) or veer out (airborne).
-    if (cooling && laserTransitCovers(item, spanWidth)) {
+    if (cooling && laserTransitCovers(item, spanWidth, runSpeedOf(snap))) {
         return laserLeapMove(player, left, right, cooling);
     }
     if (player.grounded) {
@@ -2459,17 +2484,17 @@ function beamLeapable(player, item, spanWidth, snap, dir) {
         return false;
     }
     const takeoff = dir || (snap.crown && snap.crown.x < player.x ? -1 : 1);
-    const vx = takeoff * 160;
+    const vx = takeoff * runSpeedOf(snap);
     return beamArcClears({ x: player.x, y: player.y, vx, vy: -330 }, item, snap, takeoff);
 }
 
 // True when the dark window covers a low transit through the span:
 // a too-close leap survives only while the beam stays dark.
-function laserTransitCovers(item, spanWidth) {
+function laserTransitCovers(item, spanWidth, speed = 160) {
     if (!Number.isFinite(item.timeUntilPhaseChangeMs)) {
         return false;
     }
-    return item.timeUntilPhaseChangeMs >= (spanWidth / 160) * 1000 + 300;
+    return item.timeUntilPhaseChangeMs >= (spanWidth / speed) * 1000 + 300;
 }
 
 // Timed-beam crossing: never enter an active span, and only enter a
@@ -2548,7 +2573,7 @@ function applyBeamDouble(input, player, dir, snap, state) {
     if (player.grounded || snap.jumpCount >= snap.maxJumps) return false;
     const gravity = snap.physics?.gravityY || 300;
     const boostAt = Math.max(0, -player.vy / gravity);
-    const speed = dir * (snap.physics?.runSpeedX || 160);
+    const speed = dir * runSpeedOf(snap);
     for (const beam of snap.hazards || []) {
         if (beam.type !== 'laser' || beam.w < beam.h * 2) continue;
         const left = (beam.left ?? beam.x - beam.w / 2) - 16;
@@ -2883,7 +2908,7 @@ function liftBoarding(player, dir, snap, under, landing, state) {
     if (!(gravity > 0)) {
         return false;
     }
-    const riseRun = (160 * 330) / gravity;
+    const riseRun = (runSpeedOf(snap) * 330) / gravity;
     const rise = Math.min(260, (330 * 330) / (2 * gravity));
     const apexX = player.x + dir * riseRun;
     const apexBoots = player.y + 22 - rise;
@@ -3019,7 +3044,7 @@ function deckDropTarget(player, dir, snap) {
         }
         // Beyond horizontal reach: the fall ends before the aim is
         // reached, so fly on (and double) instead of chasing it.
-        if (Math.abs(aim - player.x) > 160 * t + 40) {
+        if (Math.abs(aim - player.x) > runSpeedOf(snap) * t + 40) {
             continue;
         }
         const behind = (cx - player.x) * dir < 0 ? 40 : 0;
@@ -3036,7 +3061,10 @@ function deckDropTarget(player, dir, snap) {
     const aimX = deckAimX(best, snap, dir);
     // Full speed past the aim: hover and let the fall close the
     // distance instead of sailing over the deck.
-    if (Math.abs(aimX - player.x) >= 12 && 160 * bestT > Math.abs(aimX - player.x) + 15) {
+    if (
+        Math.abs(aimX - player.x) >= 12 &&
+        runSpeedOf(snap) * bestT > Math.abs(aimX - player.x) + 15
+    ) {
         return { x: player.x };
     }
     return Math.abs(aimX - player.x) < 12 ? { x: player.x } : { x: aimX };
@@ -3597,7 +3625,7 @@ function liftDismountAction(player, dir, snap, state, under, target) {
         return 'runoff';
     }
     const drop = Math.max(20, target.top - under.top);
-    const drift = 160 * Math.sqrt((2 * drop) / gravity) + 40;
+    const drift = runSpeedOf(snap) * Math.sqrt((2 * drop) / gravity) + 40;
     return gap > drift ? 'leap' : 'runoff';
 }
 
@@ -3658,7 +3686,9 @@ function applyLiftRide(input, player, dir, snap, state, under, crown) {
         // Fleeing a live strike: leap away from the column plane, never
         // across it (crossing a firing column dies mid-leap).
         const column = dismount === 'flee' ? liftColumnThreat(under, snap) : null;
-        const goalX = column ? player.x + (player.x < column.x ? -160 : 160) : target.x;
+        const goalX = column
+            ? player.x + (player.x < column.x ? -runSpeedOf(snap) : runSpeedOf(snap))
+            : target.x;
         input.left = goalX < player.x;
         input.right = goalX > player.x;
         input.jump = dismount !== 'runoff';
@@ -3748,7 +3778,7 @@ function climbDouble(player, snap, state, platforms, driftDir) {
     // and descends beyond the far edge), wasting the jump. Verified in
     // the flight direction — a deck behind never catches a goalward
     // double, however landable the backward arc looks.
-    return doubleLandsOn(player, deck, gravity, driftDir);
+    return doubleLandsOn(player, deck, gravity, driftDir, runSpeedOf(snap));
 }
 
 // Early gap takeoff: when jump range nears the gap period, an edge-56
@@ -3798,7 +3828,7 @@ function earlyGapJump(player, dir, snap, state, under, landing) {
 // True when a double jump from here (vy -330) touches down on the deck:
 // apex boots above the deck top and landing x inside the span, flown
 // in the drift direction (zero drifts straight up onto a spanning deck).
-function doubleLandsOn(player, deck, gravity, dir) {
+function doubleLandsOn(player, deck, gravity, dir, speed = 160) {
     const riseT = 330 / gravity;
     const apexBoots = player.y + 22 - (330 * 330) / (2 * gravity);
     if (apexBoots > deck.top - 6) {
@@ -3809,7 +3839,7 @@ function doubleLandsOn(player, deck, gravity, dir) {
     if (!Number.isFinite(t)) {
         return false;
     }
-    const landX = player.x + (dir || 0) * 160 * t;
+    const landX = player.x + (dir || 0) * speed * t;
     // Near-edge margin: airtime shortfall (drag, slow frames) scales
     // with flight distance, so marginal corner-grazes from max range
     // fall back to the safe arc instead of sliding off the deck side.
@@ -4039,7 +4069,12 @@ function laneBoarderX(player, dir, snap) {
             continue;
         }
         const ahead = (item.x - player.x) * dir;
-        if (ahead > 0 && ahead <= 820 && Math.abs(item.y - player.y) < 70 && ahead < bestDist) {
+        if (
+            ahead > 0 &&
+            ahead <= boltRangeOf(snap) &&
+            Math.abs(item.y - player.y) < 70 &&
+            ahead < bestDist
+        ) {
             bestDist = ahead;
             bestX = item.x;
         }
@@ -4059,7 +4094,12 @@ function laneBoarderDy(player, dir, snap) {
             continue;
         }
         const ahead = (item.x - player.x) * dir;
-        if (ahead > 0 && ahead <= 820 && Math.abs(item.y - player.y) < 70 && ahead < bestDist) {
+        if (
+            ahead > 0 &&
+            ahead <= boltRangeOf(snap) &&
+            Math.abs(item.y - player.y) < 70 &&
+            ahead < bestDist
+        ) {
             bestDist = ahead;
             bestDy = item.y - player.y;
         }
@@ -4473,7 +4513,7 @@ function applyBounceClimb(input, player, snap, state) {
             const bottom = deck.top + (deck.h || 24) + 18;
             const discriminant = player.vy * player.vy - 2 * gravity * (player.y - bottom);
             const time = discriminant >= 0 ? (-player.vy - Math.sqrt(discriminant)) / gravity : 0;
-            if (time > 0 && Math.abs(exitX - player.x) / 160 < time) {
+            if (time > 0 && Math.abs(exitX - player.x) / runSpeedOf(snap) < time) {
                 climb = { ...deck, exitX, started: snap.elapsedMs };
                 state.bounceClimb = climb;
             }
@@ -4520,6 +4560,15 @@ function applyCrownDescent(input, player, snap, state) {
     return false;
 }
 
+// Answer the branch fork with the first option (main route); idling on
+// the overlay stalls the episode forever. Null when no fork is open.
+function branchAnswer(snap) {
+    if (!snap?.awaitingBranch) {
+        return null;
+    }
+    return { left: false, right: false, jump: false, shoot: false, start: false, branch: 1 };
+}
+
 // eslint-disable-next-line complexity
 export function decidePilotInput(snap, state) {
     const input = { left: false, right: false, jump: false, shoot: false, start: false };
@@ -4532,9 +4581,8 @@ export function decidePilotInput(snap, state) {
         input.jump = true;
         return input;
     }
-    if (snap.gameOver || snap.pendingLevel != null || snap.dying || snap.awaitingBranch) {
-        return input;
-    }
+    if (snap.awaitingBranch) return branchAnswer(snap);
+    if (snap.gameOver || snap.pendingLevel != null || snap.dying) return input;
     const player = snap.player;
     if (player.grounded) {
         state.takeoffY = player.y;
@@ -4978,6 +5026,8 @@ function pilotMain() {
 }
 
 const BRAIN_PARTS = [
+    runSpeedOf,
+    boltRangeOf,
     supportAt,
     lockedLevel,
     yOverlaps,
@@ -5147,6 +5197,7 @@ const BRAIN_PARTS = [
     applyBounceClimb,
     applyAirGoal,
     applyCrownDescent,
+    branchAnswer,
     decidePilotInput,
     stuckRecoveryFired,
     applyStuckRecovery,

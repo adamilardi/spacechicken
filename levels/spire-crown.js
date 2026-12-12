@@ -13,6 +13,7 @@ export const level = {
         BOMB_SPEED: 200,
         KILLZONE_HEIGHT: 36,
         PHASER: true,
+        RUN_SPEED: 195,
         CROWN_SHIELD: true,
         NEXT_LEVEL: 11,
     },
@@ -124,7 +125,10 @@ export const level = {
             { wave: 9, x: 10300 },
             { wave: 10, x: 11000 },
         ],
+        streamers: { key: 'spireWarden', intervalMs: 4600, maxAlive: 2, aheadPx: 720 },
         dynamic: [
+            { type: 'mine', x: 2400, y: 355, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 3700, y: 255, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
             {
                 type: 'laser',
                 x: 1750,
@@ -157,6 +161,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 2850,
                 y: 330,
@@ -193,6 +198,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 4700,
                 y: 200,
@@ -235,6 +241,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 8540,
                 y: 120,
@@ -242,6 +249,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 10300,
                 y: 210,
@@ -257,6 +265,7 @@ export const level = {
             { type: 'boarder', key: 'spireWarden', x: 10050, y: 158, wave: 8 },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 2100,
                 y: 290,
                 sweep: { range: 60, duration: 1800 },
@@ -266,6 +275,7 @@ export const level = {
             },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 7600,
                 y: 180,
                 sweep: { range: 60, duration: 2000 },

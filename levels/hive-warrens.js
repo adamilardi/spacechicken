@@ -13,6 +13,7 @@ export const level = {
         BOMB_SPEED: 200,
         KILLZONE_HEIGHT: 36,
         PHASER: true,
+        RUN_SPEED: 195,
         NEXT_LEVEL: 10,
         CROWN_SHIELD: true,
     },
@@ -111,7 +112,10 @@ export const level = {
             { wave: 7, x: 6510 },
             { wave: 8, x: 8550 },
         ],
+        streamers: { key: 'gnawer', intervalMs: 4800, maxAlive: 2, aheadPx: 720 },
         dynamic: [
+            { type: 'mine', x: 2250, y: 495, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 4150, y: 475, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
             {
                 type: 'bonk',
                 enemy: 'brute',
@@ -170,6 +174,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 4300,
                 y: 540,
@@ -203,6 +208,7 @@ export const level = {
             { type: 'drip', x: 8500, y: 310, interval: 1600, delay: 750 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 9450,
                 y: 340,
@@ -239,6 +245,7 @@ export const level = {
             { type: 'boarder', key: 'gnawer', x: 9200, y: 268, wave: 8 },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 1950,
                 y: 545,
                 sweep: { range: 60, duration: 1800 },
@@ -248,6 +255,7 @@ export const level = {
             },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 9900,
                 y: 330,
                 sweep: { range: 50, duration: 2000 },

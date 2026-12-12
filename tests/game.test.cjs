@@ -5213,7 +5213,6 @@ test('iron vault branch leaves the womb and rejoins the foundry', async () => {
 test('tempest fans five bolts and hail pierces through one fire path', async () => {
     const { SpaceChicken } = await importModule('SpaceChicken.js');
     const { WEAPON_DEFS } = await importModule('GameUtils.js');
-    const { GAME_CONSTANTS } = await importModule('Constants.js');
     function makeBoltGroup(created) {
         return {
             getFirstDead: () => null,
@@ -5266,7 +5265,7 @@ test('tempest fans five bolts and hail pierces through one fire path', async () 
         [-150, -75, 0, 75, 150]
     );
     assert.ok(tempest.created.every((bolt) => bolt.texture === WEAPON_DEFS.tempest.bolt));
-    assert.ok(tempest.created.every((bolt) => bolt.vx === GAME_CONSTANTS.PHASER_BOLT_SPEED));
+    assert.ok(tempest.created.every((bolt) => bolt.vx === WEAPON_DEFS.tempest.boltSpeed));
     const scatter = fire('scatter');
     assert.deepEqual(
         scatter.created.map((bolt) => bolt.vy),
@@ -5293,13 +5292,13 @@ test('tempest fans five bolts and hail pierces through one fire path', async () 
         weapon: 'tempest',
         lastPhaserAt: 1000,
     };
-    scene.tryFirePhaser(chicken, 1000 + GAME_CONSTANTS.PHASER_COOLDOWN_MS - 1);
+    scene.tryFirePhaser(chicken, 1000 + WEAPON_DEFS.tempest.cooldownMs - 1);
     assert.equal(created.length, 0);
 });
 
 test('scatter fires a three-bolt volley through the single fire path', async () => {
     const { SpaceChicken } = await importModule('SpaceChicken.js');
-    const { GAME_CONSTANTS } = await importModule('Constants.js');
+    const { WEAPON_DEFS } = await importModule('GameUtils.js');
     const scene = new SpaceChicken();
     scene.level = 8;
     scene.levelConfig = { phaser: true };
@@ -5353,9 +5352,9 @@ test('scatter fires a three-bolt volley through the single fire path', async () 
         created.map((bolt) => bolt.vy),
         [-140, 0, 140]
     );
-    assert.ok(created.every((bolt) => bolt.vx === GAME_CONSTANTS.PHASER_BOLT_SPEED));
+    assert.ok(created.every((bolt) => bolt.vx === WEAPON_DEFS.scatter.boltSpeed));
     assert.equal(chicken.lastPhaserAt, 1000);
-    scene.tryFirePhaser(chicken, 1000 + GAME_CONSTANTS.PHASER_COOLDOWN_MS - 1);
+    scene.tryFirePhaser(chicken, 1000 + WEAPON_DEFS.scatter.cooldownMs - 1);
     assert.equal(created.length, 3);
 });
 

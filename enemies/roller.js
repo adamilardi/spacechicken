@@ -2,9 +2,13 @@ import { addLoopingTween } from '../GameUtils.js';
 
 export function spawn(builder, group, config) {
     const roller = group.create(config.x, config.y, config.key || 'boulder');
+    if (config.shootable) {
+        roller.shootable = true;
+    }
     builder.tagTestEntity(roller, {
         kind: 'hazard',
         type: 'boulder',
+        shootable: config.shootable === true,
         origin: { x: config.x, y: config.y },
         target: config.patrol
             ? { x: config.patrol.x ?? config.x, y: config.patrol.y ?? config.y }

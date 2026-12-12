@@ -304,9 +304,11 @@ export function addLoopingTween(tweens, target, config) {
 }
 
 // Player arsenal. The space phaser is the default everywhere; each contra
-// level unlocks one more gun. Guns share cooldown, pool, and range. Bolts
-// damage boarders, bosses, and hazards marked shootable. They differ in
-// coverage shape, Contra-style.
+// level unlocks one more gun. Guns share the pool but not the feel: every
+// gun carries its own cooldown, bolt speed, and range, so swapping guns
+// changes how the run plays (tempest hoses, scatter hammers up close,
+// piercer lances across the screen). Bolts damage boarders, bosses, and
+// hazards marked shootable. Nova explodes (splash), Halo steers (homing).
 export const WEAPON_DEFS = Object.freeze({
     phaser: Object.freeze({
         id: 'phaser',
@@ -317,6 +319,9 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 8,
         spread: 0,
         pierce: 0,
+        cooldownMs: 170,
+        boltSpeed: 620,
+        range: 640,
     }),
     scatter: Object.freeze({
         id: 'scatter',
@@ -327,6 +332,9 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 6,
         spread: 140,
         pierce: 0,
+        cooldownMs: 310,
+        boltSpeed: 560,
+        range: 560,
     }),
     piercer: Object.freeze({
         id: 'piercer',
@@ -337,6 +345,9 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 4,
         spread: 0,
         pierce: 99,
+        cooldownMs: 250,
+        boltSpeed: 780,
+        range: 920,
     }),
     nova: Object.freeze({
         id: 'nova',
@@ -347,6 +358,10 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 16,
         spread: 0,
         pierce: 0,
+        cooldownMs: 330,
+        boltSpeed: 470,
+        range: 640,
+        splash: 95,
     }),
     tempest: Object.freeze({
         id: 'tempest',
@@ -358,6 +373,9 @@ export const WEAPON_DEFS = Object.freeze({
         spread: 150,
         pierce: 0,
         ways: 5,
+        cooldownMs: 135,
+        boltSpeed: 610,
+        range: 620,
     }),
     hail: Object.freeze({
         id: 'hail',
@@ -368,6 +386,9 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 6,
         spread: 120,
         pierce: 2,
+        cooldownMs: 195,
+        boltSpeed: 650,
+        range: 700,
     }),
     ripper: Object.freeze({
         id: 'ripper',
@@ -378,6 +399,9 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 8,
         spread: 200,
         pierce: 1,
+        cooldownMs: 270,
+        boltSpeed: 670,
+        range: 680,
     }),
     comet: Object.freeze({
         id: 'comet',
@@ -389,6 +413,9 @@ export const WEAPON_DEFS = Object.freeze({
         spread: 90,
         pierce: 1,
         ways: 5,
+        cooldownMs: 245,
+        boltSpeed: 720,
+        range: 760,
     }),
     halo: Object.freeze({
         id: 'halo',
@@ -399,8 +426,78 @@ export const WEAPON_DEFS = Object.freeze({
         boltHeight: 18,
         spread: 0,
         pierce: 99,
+        cooldownMs: 280,
+        boltSpeed: 540,
+        range: 780,
+        homing: 2.6,
     }),
 });
+
+// Pod chains climb this ladder: grabbing a pod while a temp gun runs keeps
+// the higher of (next rung up, the pod's own gun), so pods stay valuable
+// mid-run instead of refreshing the same gun.
+export const WEAPON_LADDER = Object.freeze([
+    'phaser',
+    'scatter',
+    'piercer',
+    'nova',
+    'tempest',
+    'hail',
+    'ripper',
+    'comet',
+    'halo',
+]);
+
+export function chainedPodGun(currentId, podGunId) {
+    const current = WEAPON_LADDER.indexOf(currentId);
+    const pod = WEAPON_LADDER.indexOf(podGunId);
+    const rung = Math.max(current + 1, pod, 0);
+    return WEAPON_LADDER[Math.min(rung, WEAPON_LADDER.length - 1)] || 'phaser';
+}
+
+// Rotate a bolt velocity toward a target point, at most maxTurnRad, keeping
+// the speed. Zero velocity or a zero cap passes through untouched.
+export function steerHomingBolt(vx, vy, boltX, boltY, targetX, targetY, maxTurnRad) {
+    const speed = Math.hypot(vx, vy);
+    if (!speed || !maxTurnRad) {
+        return { x: vx, y: vy };
+    }
+    const want = Math.atan2(targetY - boltY, targetX - boltX);
+    const have = Math.atan2(vy, vx);
+    let diff = want - have;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const turn = Math.max(-maxTurnRad, Math.min(maxTurnRad, diff));
+    const angle = have + turn;
+    return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
+}
+
+// Per-gun fire tone: freqStart/freqEnd sweep plus duration. Scatter
+// thumps low and long, tempest chatters short and high, nova booms.
+// Unknown guns fall back to the phaser profile. Pure.
+export const PHASER_SOUNDS = Object.freeze({
+    phaser: Object.freeze({ freqStart: 420, freqEnd: 1960, duration: 0.07 }),
+    scatter: Object.freeze({ freqStart: 180, freqEnd: 700, duration: 0.12 }),
+    piercer: Object.freeze({ freqStart: 300, freqEnd: 2800, duration: 0.06 }),
+    nova: Object.freeze({ freqStart: 140, freqEnd: 520, duration: 0.16 }),
+    tempest: Object.freeze({ freqStart: 520, freqEnd: 2400, duration: 0.05 }),
+    hail: Object.freeze({ freqStart: 380, freqEnd: 1800, duration: 0.07 }),
+    ripper: Object.freeze({ freqStart: 260, freqEnd: 1200, duration: 0.1 }),
+    comet: Object.freeze({ freqStart: 460, freqEnd: 2600, duration: 0.06 }),
+    halo: Object.freeze({ freqStart: 620, freqEnd: 1240, duration: 0.12 }),
+});
+
+export function phaserSoundFor(weaponId) {
+    return PHASER_SOUNDS[weaponId] || PHASER_SOUNDS.phaser;
+}
+
+// Kill-streak banner word for a milestone count. Pure.
+export function killStreakTitle(streak) {
+    if (streak >= 20) return 'OVERDRIVE';
+    if (streak >= 15) return 'MASSACRE';
+    if (streak >= 10) return 'FRENZY';
+    return 'RAMPAGE';
+}
 
 export function weaponsForLevel(level) {
     if (Number(level) >= 15)

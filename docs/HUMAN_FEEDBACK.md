@@ -22,6 +22,18 @@ None yet.
 
 ## Resolved
 
+## 2026-12-12 — Contra arc — expert playtesting
+
+- Feedback: “do some expert playtesting”
+- Context: 27-episode multi-seed pilot bed with death-cluster telemetry and captures across levels 8–16, after the Overdrive passes.
+- Disposition: implemented — pilot now answers the Crimson Womb branch fork, fixed an awaitingBranch leak across scene restarts; all 27 episodes clear. L9 opener bonk loop and L16 finale falls judged bot limitations on fair frames. Report: docs/level-builds/contra-playtest.md. Human-hand validation still open.
+
+## 2026-12-12 — Contra arc — more loops and passes
+
+- Feedback: “do some more loops and passes” (follow-up to the Overdrive pass).
+- Context: levels 8–16; second systems pass plus critic/bot re-verification.
+- Disposition: implemented — spore mines with chain detonations over boarder packs, Halo reward every 10th chained kill, per-gun fire sounds and bolt trails; bot re-sweep holds 8/9 clears at 22 deaths with faster times on repaired levels, static critic PASS on L8. Report: docs/level-builds/contra-overdrive-2.md. Human feel still open.
+
 ## 2026-10-21 — Enemy AI — terrible, makes no sense
 
 - Feedback: “The enemy AI is terrible. makes no sense.”

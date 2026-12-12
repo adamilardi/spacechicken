@@ -14,6 +14,7 @@ import { spawn as spawnShrike } from './shrike.js';
 import { spawn as spawnLobber } from './lobber.js';
 import { spawn as spawnHangtick } from './hangtick.js';
 import { spawn as spawnRailcart } from './railcart.js';
+import { spawn as spawnMine } from './mine.js';
 import { spawn as spawnGeneric } from './generic.js';
 
 const DYNAMIC_SPAWNERS = {
@@ -32,6 +33,7 @@ const DYNAMIC_SPAWNERS = {
     lobber: spawnLobber,
     hangtick: spawnHangtick,
     railcart: spawnRailcart,
+    mine: spawnMine,
 };
 
 export const spawners = {

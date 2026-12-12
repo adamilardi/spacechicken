@@ -5,7 +5,7 @@ description: Score a Space Chicken level for fun, fairness, readability, novelty
 
 # Game critic
 
-The critic is not a vibe. It is a run: mechanical checks computed in code, a real play capture, screenshots, and a four-persona panel (Jev) that scores only what the evidence shows. Every level creation ends here. A level that has not passed the critic is a draft, however green `npm test` is — tests prove it does not crash; the critic proves it is worth shipping.
+The critic is not a vibe. It is a run: mechanical checks computed in code, a real play capture, screenshots, and a five-persona panel (Jev) that scores only what the evidence shows. Every level creation ends here. A level that has not passed the critic is a draft, however green `npm test` is — tests prove it does not crash; the critic proves it is worth shipping.
 
 Read [the authoring reference](../level-creator/references/spacechicken.md) and the build report under review (`docs/level-builds/<level-id>.md`). Do not deploy. Fixes belong to the owning skill (level, art, boss, enemy); the critic only scores, names the flaw, and re-scores.
 
@@ -61,7 +61,18 @@ Six dimensions, each 0–4, scored per persona from the evidence only. Anchors a
 
 Plus one **flaw** choice per persona from the taxonomy: `none`, `flat`, `clone`, `sleeping-finale`, `sponge`, `cheap`, `empty-route`, `blind`, `stale`, `off-theme`, `unreadable`. And a **verdict**: `ship`, `iterate`, `rework`.
 
-The panel is four personas, same cast as the boss panel: Marlowe (expert reviewer, the critic of record), Vic (contra veteran), Sam (casual newcomer), Lex (speedrunner). Each scores as that player, from telemetry and screenshots — never as the designer defending the level.
+The panel is five personas: Marlowe (expert reviewer, the critic of record), Vic (contra veteran), Sam (casual newcomer), Lex (speedrunner), and Nadia (Nintendo 2D arcade player). The boss panel keeps the original four. Each scores as that player, from telemetry and screenshots — never as the designer defending the level.
+
+**Nadia — the Nintendo 2D arcade lens** (added 2026-12-12; first full application in `docs/level-reviews/nintendo-arcade-contra.md`). She judges by NES/SNES arcade grammar, not modern platformer defaults:
+
+- **Arc promises.** Same input, same arc, every time. Gaps must read at full run speed before takeoff; a double jump or variable arc is a grammar break she forgives only when the level is visibly built around it (jetpack decks, bonk springs).
+- **Deaths teach.** One-hit deaths are honest only when the lesson is executable on the next try from the respawn point. A repeated cluster within ~200px is `cheap` until a screenshot rebuts it with a visible safe line; respawn grace and checkpoint distance are judged against continue culture — generous continues need the timer/score/streak to restore stakes, or mastery is free.
+- **Return fire.** Route enemies that shoot back on learnable, blinking patterns are the arcade heartbeat; a route of melee-only rushers caps Fun at 2 however dense. Bosses judge the same way: cycles to memorize, not HP to grind.
+- **The low line.** Low packs and rollers must be answerable by some verb she can execute (low/prone fire, fan, drop-in, bonk). A target no aim direction reaches on the approach taken is `cheap`, however fair it looks in stills.
+- **Weapon stakes.** A power gun is a possession to protect: death should cost it (or its timer), pods should be risked routes, and camping at max range with outranged enemies is a pace flaw (`flat`), not mastery.
+- **Forced pace.** Auto-scroll, streaming pressure, or both must keep the run honest; a fight the player can safely snipe from beyond aggro range is a design leak she names even when telemetry deaths are zero.
+
+Map her findings onto the existing taxonomy only (`cheap`, `blind`, `flat`, `stale`, `sleeping-finale`, `empty-route`) — never invent new flaw ids for arcade grammar.
 
 ## Mechanical checks (code speaks first)
 
@@ -106,7 +117,7 @@ Non-news levels record `fidelity: not-applicable` and skip this section; the res
 
 **Evidence validity first.** Every report carries separate statuses (`assessEvidenceValidity`): capture validity, completion/route coverage, mechanical checks, quality, fidelity, and overall release eligibility. `Run: full` means the pipeline ran; it never implies a full traversal. The pilot plays past boss-shield removal to crown collection; only `crown-collected` completes the route — gate-open, reached-crown-area, and timeout leave the unplayed stretch explicitly unverified while valid local findings from the played stretch stand. The report records visited branches/tiers and marks unvisited ones unverified. Never extrapolate a partial run to the whole level.
 
-**Pass (ship)** requires all of: zero `rework` votes; at least 3 of 4 personas name flaw `none` (one cosmetic dissent is tolerated — `flat`, `sponge`, `stale`, `off-theme`, `empty-route`, or `sleeping-finale` on a level with no finale by design); no structural flaw from anyone (`blind`, `cheap`, `unreadable`, `clone` — this set must stay a subset of the flaw enum, enforced by unit test); mean fun ≥ 1.5 and mean fairness ≥ 1.5; no blocking clone flag (`clone-suspect`, `skeleton-rhyme` — visual-variety heuristics never block quality); screenshots actually sent (`screenshots_sent: true`) whenever the panel scored Readability; a completed crown route on valid capture (release eligibility); and, for news levels, the fidelity gate above. Boss levels must also pass `scripts/boss-review.mjs`.
+**Pass (ship)** requires all of: zero `rework` votes; at least all but one persona names flaw `none` (one cosmetic dissent is tolerated — `flat`, `sponge`, `stale`, `off-theme`, `empty-route`, or `sleeping-finale` on a level with no finale by design); no structural flaw from anyone (`blind`, `cheap`, `unreadable`, `clone` — this set must stay a subset of the flaw enum, enforced by unit test); mean fun ≥ 1.5 and mean fairness ≥ 1.5; no blocking clone flag (`clone-suspect`, `skeleton-rhyme` — visual-variety heuristics never block quality); screenshots actually sent (`screenshots_sent: true`) whenever the panel scored Readability; a completed crown route on valid capture (release eligibility); and, for news levels, the fidelity gate above. Boss levels must also pass `scripts/boss-review.mjs`.
 
 Why these floors: AI judges score conservatively — shipped level 1, a finished tutorial, scores fun ~1.5, fairness ~2.6, novelty ~0.9. Absolute 2.5 floors fail shipped levels, so the gate asks instead whether any judge can name a concrete flaw, with playable floors anchored to that baseline. A level every judge calls flawless at fun ≥ 1.5 ships; a level with a named flaw iterates no matter how high its means.
 

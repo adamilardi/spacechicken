@@ -27,6 +27,7 @@ import {
     canBonkFromAbove,
     checkpointIndexAt,
     cycleSelection,
+    chainedPodGun,
     effectiveLevelTime,
     formatElapsedTime,
     hardBombSettings,
@@ -831,6 +832,10 @@ export class SpaceChicken extends Phaser.Scene {
     }
 
     startSession() {
+        // A scene restart without a branch pick (debug/fast reset) must not
+        // leak the choice overlay into the new run.
+        this.awaitingBranch = false;
+        this.uiManager?.overlays?.hideBranchChoice?.();
         this.analyticsManager?.trackSessionStart();
         if (this.awaitingStart) {
             this.titleStartFired = false;
@@ -1256,12 +1261,20 @@ export class SpaceChicken extends Phaser.Scene {
         if (!shell || shell.collected || !chicken || this.isTransitioning || this.gameOver) {
             return;
         }
-        const gun = WEAPON_DEFS[shell.podGun] ? shell.podGun : 'phaser';
+        const podGun = WEAPON_DEFS[shell.podGun] ? shell.podGun : 'phaser';
         shell.collected = true;
         shell.disableBody?.(true, true);
+        // Pod chain: grabbing a pod while a temp gun still runs extends the
+        // timer and climbs a rung, so mid-run pods upgrade instead of refresh.
+        const now = this.getGameTime();
+        const chained = chicken.tempGun && chicken.tempGun.until > now;
+        const gun = chained ? chainedPodGun(chicken.tempGun.id, podGun) : podGun;
+        const cap = now + GAME_CONSTANTS.POD_DURATION_MS * 2;
         chicken.tempGun = {
             id: gun,
-            until: this.getGameTime() + GAME_CONSTANTS.POD_DURATION_MS,
+            until: chained
+                ? Math.min(cap, chicken.tempGun.until + GAME_CONSTANTS.POD_DURATION_MS)
+                : now + GAME_CONSTANTS.POD_DURATION_MS,
         };
         chicken.phaserSprite?.setTexture?.(WEAPON_DEFS[gun].gun);
         const seconds = Math.round(GAME_CONSTANTS.POD_DURATION_MS / 1000);
@@ -1269,7 +1282,7 @@ export class SpaceChicken extends Phaser.Scene {
             this.uiManager?.updateWeaponLabel?.(`${WEAPON_DEFS[gun].name} ${seconds}s`);
         }
         this.uiManager?.showLevelBanner?.(
-            `${WEAPON_DEFS[gun].name} POD`,
+            chained ? `${WEAPON_DEFS[gun].name} CHAINED` : `${WEAPON_DEFS[gun].name} POD`,
             `${seconds}s of fire — G cancels`
         );
     }
@@ -1545,6 +1558,12 @@ export class SpaceChicken extends Phaser.Scene {
 
     baseWeaponOf(chicken) {
         return this.combat.baseWeaponOf(chicken);
+    }
+
+    // Per-level run speed: contra levels author a faster RUN_SPEED so the
+    // assault pace outruns the opening voyage's calm walk.
+    runSpeed() {
+        return this.levelConfig?.runSpeed ?? GAME_CONSTANTS.PLAYER_VELOCITY_X;
     }
 
     applyStartWeapons() {
@@ -2704,8 +2723,7 @@ export class SpaceChicken extends Phaser.Scene {
             (this.player2Keys.right.isDown && !usePad) ||
             (usePad && ((pad?.buttons?.[15]?.pressed ?? false) || axis > 0));
         this.player2.setVelocityX(
-            (right ? 1 : 0) * GAME_CONSTANTS.PLAYER_VELOCITY_X -
-                (left ? 1 : 0) * GAME_CONSTANTS.PLAYER_VELOCITY_X
+            (right ? 1 : 0) * this.runSpeed() - (left ? 1 : 0) * this.runSpeed()
         );
         // Player 2 aim mirrors player 1: arrows aim while the fire key is
         // held (Up then aims instead of jumping), stick Y aims on a pad.
@@ -2799,14 +2817,14 @@ export class SpaceChicken extends Phaser.Scene {
                 ((arrowsEnabled && this.cursors.left.isDown) || this.wasd.A.isDown)) ||
             this.leftPressed
         ) {
-            velocityX -= GAME_CONSTANTS.PLAYER_VELOCITY_X;
+            velocityX -= this.runSpeed();
         }
         if (
             (keyboardEnabled &&
                 ((arrowsEnabled && this.cursors.right.isDown) || this.wasd.D.isDown)) ||
             this.rightPressed
         ) {
-            velocityX += GAME_CONSTANTS.PLAYER_VELOCITY_X;
+            velocityX += this.runSpeed();
         }
         this.player.setVelocityX(velocityX);
         if (velocityX < 0) {
@@ -2851,8 +2869,7 @@ export class SpaceChicken extends Phaser.Scene {
             this.audioManager?.maybePlayFootstep?.(player, speed);
         }
         // Keep the stride tied to actual motion; restore normal timing for other poses.
-        player.anims.timeScale =
-            animation === 'chicken-walk' ? speed / GAME_CONSTANTS.PLAYER_VELOCITY_X : 1;
+        player.anims.timeScale = animation === 'chicken-walk' ? speed / this.runSpeed() : 1;
     }
 
     cleanupOffscreenBombs() {
@@ -2976,6 +2993,9 @@ export class SpaceChicken extends Phaser.Scene {
         }
         if (bot.start && this.awaitingStart) {
             this.beginPlay();
+        }
+        if (bot.branch && this.awaitingBranch) {
+            this.uiManager?.pickBranch?.(bot.branch === 2 ? 1 : 0);
         }
         this.leftPressed = Boolean(bot.left);
         this.rightPressed = Boolean(bot.right);
@@ -3123,11 +3143,16 @@ export class SpaceChicken extends Phaser.Scene {
             return { ready: false, msUntilReady: null, boltsInFlight: 0 };
         }
         const sinceShot = this.getGameTime() - (this.player.lastPhaserAt || 0);
-        const msUntilReady = Math.max(0, GAME_CONSTANTS.PHASER_COOLDOWN_MS - sinceShot);
+        const activeDef = WEAPON_DEFS[this.combat.weaponOf(this.player)];
+        const cooldownMs = activeDef?.cooldownMs ?? GAME_CONSTANTS.PHASER_COOLDOWN_MS;
+        const msUntilReady = Math.max(0, cooldownMs - sinceShot);
         const bolts = this.phaserBolts?.getChildren?.() || [];
         return {
             ready: msUntilReady <= 0,
             msUntilReady,
+            cooldownMs,
+            boltSpeed: activeDef?.boltSpeed ?? GAME_CONSTANTS.PHASER_BOLT_SPEED,
+            range: activeDef?.range ?? GAME_CONSTANTS.PHASER_RANGE,
             boltsInFlight: bolts.filter((bolt) => bolt?.active).length,
             weapon: this.baseWeaponOf(this.player),
             availableWeapons: weaponsForLevel(this.level),
@@ -3220,7 +3245,7 @@ export class SpaceChicken extends Phaser.Scene {
             physics: {
                 gravityY: this.levelConfig?.gravity ?? null,
                 jumpVelocityY: GAME_CONSTANTS.JUMP_VELOCITY_Y,
-                runSpeedX: GAME_CONSTANTS.PLAYER_VELOCITY_X,
+                runSpeedX: this.runSpeed(),
                 maxJumps: this.maxJumps ?? GAME_CONSTANTS.MAX_JUMPS,
             },
             columns: listRayColumns(this),

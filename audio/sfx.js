@@ -1,3 +1,5 @@
+import { phaserSoundFor } from '../GameUtils.js';
+
 export class SfxSynth {
     constructor(voice, music) {
         this.voice = voice;
@@ -209,15 +211,16 @@ export class SfxSynth {
         });
     }
 
-    playPhaserSound() {
+    playPhaserSound(weaponId = 'phaser') {
         if (!this.voice.canUseWebAudio()) {
             return;
         }
         const now = this.voice.scene.sound.context.currentTime;
+        const profile = phaserSoundFor(weaponId);
         this.voice.playTone({
-            freqStart: 420,
-            freqEnd: 1960,
-            duration: 0.07,
+            freqStart: profile.freqStart,
+            freqEnd: profile.freqEnd,
+            duration: profile.duration,
             type: 'square',
             volume: 0.16,
             attackTime: 0.001,
@@ -238,14 +241,18 @@ export class SfxSynth {
         });
     }
 
-    playBoarderPop() {
+    playBoarderPop(streak = 1) {
         if (!this.voice.canUseWebAudio()) {
             return;
         }
         const now = this.voice.scene.sound.context.currentTime;
+        // The pop climbs a pentatonic-ish ladder with the kill streak, so a
+        // chained rampage sounds like it is building.
+        const rung = Math.min(Math.max(0, (streak || 1) - 1), 14);
+        const mult = 1 + rung * 0.055;
         this.voice.playTone({
-            freqStart: 220,
-            freqEnd: 90,
+            freqStart: 220 * mult,
+            freqEnd: 90 * mult,
             duration: 0.12,
             type: 'triangle',
             volume: 0.16,
@@ -258,7 +265,7 @@ export class SfxSynth {
             volume: 0.08,
             attackTime: 0.002,
             releaseTime: 0.06,
-            filter: { type: 'bandpass', frequency: 900, Q: 0.7 },
+            filter: { type: 'bandpass', frequency: 900 * mult, Q: 0.7 },
             startTime: now,
         });
     }

@@ -13,6 +13,7 @@ export const level = {
         BOMB_SPEED: 200,
         KILLZONE_HEIGHT: 36,
         PHASER: true,
+        RUN_SPEED: 195,
         CROWN_SHIELD: true,
         NEXT_LEVEL: 9,
     },
@@ -115,7 +116,10 @@ export const level = {
             { wave: 8, x: 7890 },
             { wave: 9, x: 9050 },
         ],
+        streamers: { key: 'skitterling', intervalMs: 5200, maxAlive: 2, aheadPx: 720 },
         dynamic: [
+            { type: 'mine', x: 2280, y: 455, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
+            { type: 'mine', x: 3800, y: 455, radius: 130, bobAmplitude: 10, bobDuration: 1100 },
             { type: 'boarder', key: 'skitterling', x: 700, y: 540, wave: 1 },
             { type: 'boarder', key: 'skitterling', x: 1300, y: 412, wave: 1 },
             { type: 'lobber', x: 1560, y: 416, interval: 2200, delay: 400 },
@@ -124,6 +128,7 @@ export const level = {
             { type: 'boarder', key: 'platebearer', plateShield: true, x: 2280, y: 540, wave: 2 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 2500,
                 y: 480,
@@ -131,6 +136,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 2900,
                 y: 570,
                 patrol: { x: 3020, duration: 1400 },
@@ -140,6 +146,7 @@ export const level = {
             { type: 'boarder', key: 'skitterling', x: 3550, y: 540, wave: 3 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 1400,
                 y: 360,
@@ -169,6 +176,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 5200,
                 y: 480,
@@ -176,6 +184,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 5300,
                 y: 600,
                 patrol: { x: 5420, duration: 1400 },
@@ -185,6 +194,7 @@ export const level = {
             { type: 'boarder', key: 'skitterling', x: 4700, y: 540, wave: 5 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 6400,
                 y: 490,
@@ -194,6 +204,7 @@ export const level = {
             { type: 'boarder', key: 'skitterling', x: 5950, y: 430, wave: 6 },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 7700,
                 y: 480,
@@ -201,6 +212,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'voltOrb',
                 x: 7450,
                 y: 360,
@@ -208,6 +220,7 @@ export const level = {
             },
             {
                 type: 'drone',
+                shootable: true,
                 key: 'sporeFloater',
                 x: 8900,
                 y: 490,
@@ -215,6 +228,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 8650,
                 y: 570,
                 patrol: { x: 8770, duration: 1400 },
@@ -222,6 +236,7 @@ export const level = {
             },
             {
                 type: 'roller',
+                shootable: true,
                 x: 9250,
                 y: 600,
                 patrol: { x: 9370, duration: 1400 },
@@ -233,6 +248,7 @@ export const level = {
             { type: 'boarder', key: 'skitterling', x: 9700, y: 540, wave: 9 },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 3400,
                 y: 380,
                 sweep: { range: 70, duration: 1800 },
@@ -242,6 +258,7 @@ export const level = {
             },
             {
                 type: 'shrike',
+                shootable: true,
                 x: 9900,
                 y: 420,
                 sweep: { range: 60, duration: 2000 },

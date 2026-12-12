@@ -47,6 +47,8 @@ function textureForDynamic(entry) {
             return 'hangtick';
         case 'railcart':
             return 'railcart';
+        case 'mine':
+            return 'mineOrb';
         default:
             return 'rock';
     }

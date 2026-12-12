@@ -21,9 +21,13 @@ function setDroneBody(drone, config) {
 
 export function spawn(builder, group, config) {
     const drone = group.create(config.x, config.y, config.key || 'drone');
+    if (config.shootable) {
+        drone.shootable = true;
+    }
     builder.tagTestEntity(drone, {
         kind: 'hazard',
         type: 'drone',
+        shootable: config.shootable === true,
         origin: { x: config.x, y: config.y },
         target: config.patrol
             ? { x: config.patrol.x ?? config.x, y: config.patrol.y ?? config.y }
