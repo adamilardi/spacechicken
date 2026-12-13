@@ -11,7 +11,7 @@ Protect the ship date and the leaderboard keys. Read `docs/GAME_BACKLOG.md` (gam
 
 Turn a request into a scoped plan: the smallest playable slice, the skill that owns each step (design, art, level, audio, UI, QA), and the play URL that proves it. Sequence art before selection, selection before level, animation before integration. Put new ideas on the right backlog with a priority (P0 blocks correct play, P1 do next, P2 nice to have) instead of growing the current slice.
 
-Guard the invariants: level numbers never change (leaderboard keys), modes stay two with separate hard bests, new files need `config/runtime-assets.cjs` `rootFiles`, and skills stop at local edits and checks.
+Guard the invariants: level numbers never change (leaderboard keys — id 26 is a permanent gap, the next new id is 28), modes stay two with separate hard bests, new files need `config/runtime-assets.cjs` `rootFiles`, and skills stop at local edits and checks. Keep the skill backlog honest: close an item only with evidence in the repo (a shipped script, folder, or skill text), file code-change follow-ups (like a sixth critic persona) as their own items instead of implying skill text alone shipped them, and cap improvement passes at a named verdict.
 
 ## Review
 

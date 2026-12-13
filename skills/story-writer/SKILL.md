@@ -11,7 +11,7 @@ Words teach and flavor; they never gate progress. Read [the authoring reference]
 
 Give each level a short title that names the place or the trick. Instructions are one or two lines: the control, then the rule (bonk from above, bolts beat boarders, crown ends the run). Branch offers name both paths and the default. Keep the chicken's voice playful and brief; the timer-running player reads at a glance.
 
-Place words where the game already shows them (banner, instructions, branch offer). Do not invent a new text surface or a blocking dialog.
+Place words where the game already shows them (banner, instructions, branch offer). Do not invent a new text surface or a blocking dialog. News levels also carry one ≤120-character action sentence (`ACTION_SENTENCES` in `Overlays.js`) shown on the title screen — it is a player-facing promise too, and the promise audit below covers it.
 
 ## Review
 

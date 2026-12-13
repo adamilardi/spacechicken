@@ -23,6 +23,13 @@ None yet.
 
 ## Triaged
 
+## 2026-12-13 — whole skill set — drift audit and expert-playtester tuning
+
+- Tried: updating `skills/` against the current game after the Contra signature-enemy, Arc-weapon, and manager-extraction work landed.
+- Friction: the authoring reference still listed 12 hazards (the registry ships 26 dynamic spawners), a 9-gun rack with no Arc, `colony` as Level 8's background (now `glassfarm`), and boss help scoped to levels 8–16 (briefs also cover 24); `weapon-creator` still described one extra gun beside shared `PHASER_*` stats and verified switching on phaser-only Earthwatch; `game-programmer` pointed at scene methods that now delegate to managers and never mentioned the seeded gameplay RNG.
+- Suggestion: audit every skill against the code, fix ownership and registries, and add the expert playtester panel (Metal Slug / indie-arcade lens) to `qa-reviewer` plus a mapped lens in `game-critic`.
+- Triaged: fixed same day — reference, weapon-creator, game-programmer, boss-creator, audio/enemy-art/integrator/level-art/designer/level-creator touch-ups, qa-reviewer panel, game-critic lens, backlog SCB-1/SCB-2/SCB-3/SCB-6 closed, SCB-9 filed for a scored sixth persona.
+
 ## 2026-10-31 — playtest batch — P1/P2 skill improvements
 
 - Tried: externally-run keyboard/touch bot playtests of levels 17-23 with screenshots, telemetry, and mode checks (`docs/skill-review/playtest-20261031/feedback.md`).

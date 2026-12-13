@@ -31,7 +31,7 @@ npm run critic:level:static -- <id>     # mechanical checks only, no browser, no
 # News levels: the brief is mandatory — headline, facts, element inventory, fact→mechanic table
 NEWS_BRIEF=docs/level-builds/<level-id>.md npm run critic:level -- <id>
 LEVEL=<id> npm run jev:playtest         # optional extra seeded plays feeding the same report
-node scripts/boss-review.mjs <id>       # crown encounters 8-16 also need the boss panel
+node scripts/boss-review.mjs <id>       # crown encounters (levels 8-16 and 24) also need the boss panel
 ```
 
 The script writes `docs/level-reviews/level-<id>.json` (machine verdict) and `docs/level-reviews/level-<id>.md` (human report) and exits `0` pass, `2` iterate/rework, `1` error. Without a TypeSafe key it still runs every mechanical check and the capture, marks `panel: unavailable`, and can return at most **mechanical pass** — never a ship verdict. Say which happened; never claim a panel ran when it did not.
@@ -73,6 +73,16 @@ The panel is five personas: Marlowe (expert reviewer, the critic of record), Vic
 - **Forced pace.** Auto-scroll, streaming pressure, or both must keep the run honest; a fight the player can safely snipe from beyond aggro range is a design leak she names even when telemetry deaths are zero.
 
 Map her findings onto the existing taxonomy only (`cheap`, `blind`, `flat`, `stale`, `sleeping-finale`, `empty-route`) — never invent new flaw ids for arcade grammar.
+
+**Metal Slug lens (run-and-gun fantasy, applied inside the existing personas).** Nadia judges NES grammar; she does not judge the Neo Geo power fantasy this game's contra arc answers to. Until the panel grows a sixth Jev persona in `scripts/level-critic.mjs` (a code change, not a skill edit — do not pretend otherwise in a report), Vic and Nadia carry this lens between them:
+
+- **Weapon fantasy.** A rack gun or pod temp gun must change the fight's decision (fan across tiers, pierce through a column, splash a pack, homing around a deck edge, Arc chaining between targets), not only its time-to-kill. A pod beside its target with no route risk, or a gun no fight ever prefers, is `flat`.
+- **Destructible enthusiasm.** Shootable turrets, chain-detonating mines, and signature-enemy Arc drops are the modern Metal Slug handshake: the level rewards shooting what looks shootable. A signature enemy whose drop falls into the kill zone, or a mine line nothing baits, is missed generosity — name it `empty-route` or `flat`, with the shot that proves it.
+- **Rescue feedback.** Caged crew call out, freeing them pays on the timer (−2s each), and the streak pitch and Overdrive Halo payout must read in motion. A rescue the player can sprint past unnoticed is `empty-route` however the instructions phrase it.
+- **Death stakes.** One-hit death is honest here because the level timer resets, the full-run board demands zero deaths, and death costs the temp gun. A fight tuned so the temp gun never matters, or a respawn that restores it free, breaks the stakes Nadia already guards — map it the same way (`flat`).
+- **Forced pace without auto-scroll.** There is no scrolling camera to force honesty, so streaming waves and overlapping cross-height threats past the opener must do it. Safe sniping from beyond aggro range, or a quiet walk between set pieces, is `flat` even at zero deaths.
+
+Map these findings onto the existing taxonomy too — never invent Metal Slug flaw ids.
 
 ## Mechanical checks (code speaks first)
 

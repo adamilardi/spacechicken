@@ -13,7 +13,7 @@ Write a short brief before tuning: the one idea the level teaches, where it is t
 
 Every new-level brief also carries the three creativity artefacts the critic scores (owned by [level-creator](../level-creator/SKILL.md), judged by [game-critic](../game-critic/SKILL.md)): the Novelty Ledger, the Signature Mechanic Canvas, and the Topology Fingerprint, plus two killed alternatives. A brief whose idea a shipped level already teaches the same way is sent back at brief stage — that is the cheapest critic loop there is. Design review scores briefs on the critic's six dimensions; novelty below "fresh" needs a new canvas, not stronger adjectives.
 
-Tune with authored numbers for Normal; hard mode scales them at spawn (`applyHardModeConfig` plus the `HARD_MODE` mults). Never write separate hard numbers into level data. Level numbers are leaderboard keys: tune outliers in place, never renumber. Keep the mode ladder in `docs/GAME_MODES.md`: two modes, separate hard bests.
+Tune the weapon economy as difficulty, not decoration: pod placement (30s temp guns, chaining up the ladder), the drop-only Arc reward on signature-enemy kills, and the kill-streak Halo payout are pacing levers — a pod before a gate raises the cost of dying there because death clears the temp gun. Tune with authored numbers for Normal; hard mode scales them at spawn (`applyHardModeConfig` plus the `HARD_MODE` mults). Never write separate hard numbers into level data. Level numbers are leaderboard keys: tune outliers in place, never renumber. Keep the mode ladder in `docs/GAME_MODES.md`: two modes, separate hard bests.
 
 ## Review
 

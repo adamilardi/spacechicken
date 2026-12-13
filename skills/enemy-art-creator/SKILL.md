@@ -9,7 +9,7 @@ Paint a new Space Chicken actor with the same canvas style as the actors already
 
 ## Look at the current pictures
 
-Read the `sprites/enemies.js` and `sprites/hazards.js` paints for the nearest role: bonk actors (`paintLabTech`, `paintSentryOrb`, `paintBeetle`, `paintHopper`), the shootable boarder (`paintBoarder`), and unmarked hazards (`paintAcidDrop`, `paintBoulder`, `paintDustDevil`, `paintCrusher`). Note canvas size, facing, and whether the actor wears `paintBonkPad` or a lens.
+Read the `sprites/enemies.js` and `sprites/hazards.js` paints for the nearest role: bonk actors (`paintLabTech`, `paintSentryOrb`, `paintBeetle`, `paintHopper`), the shootable boarder (`paintBoarder`), the nine Contra signature enemies (`paintGlassWasp`, `paintHiveSpitter`, `paintBeamMoth`, `paintCraneClaw`, `paintSporeBurster`, `paintDripLeech`, `paintEmberTurret`, `paintSkySniper`, `paintVaultSentinel` — shootable only where the level authors them so, and the `uniqueDrop` carriers whose kill drops the Arc caster), and unmarked hazards (`paintAcidDrop`, `paintBoulder`, `paintDustDevil`, `paintCrusher`). Note canvas size, facing, and whether the actor wears `paintBonkPad` or a lens.
 
 Decide the role before painting. A bonk actor is stomped from above. A shootable actor is a phaser target. An unmarked hazard is only lethal. State the camera as side view, facing right, at the size it will appear on a platform.
 
@@ -81,4 +81,4 @@ Stage under `art-candidates/<brief-id>/`. Write `brief.md`, each `paint.js`, a t
 }
 ```
 
-Paths are relative to the manifest. `status` is `painted` or `spec-only`. `readiness` is `concept` or `verified`. Checks are `pass`, `fail`, `unverified`, or `not-applicable`. Use `enemy-manifest.json` when `manifest.json` is already a level manifest. Do not register the texture or edit `LevelConfig.js` in this task.
+Paths are relative to the manifest. `status` is `painted` or `spec-only`. `readiness` is `concept` or `verified`. Checks are `pass`, `fail`, `unverified`, or `not-applicable`. Use `enemy-manifest.json` when `manifest.json` is already a level manifest. Do not register the texture in this task — registration belongs to the integrator (`sprites/enemies.js` `ENEMY_SPRITES`, plus `config/runtime-assets.cjs` for a generated raster). `LevelConfig.js` only reads the level registry; never edit it to add an enemy.

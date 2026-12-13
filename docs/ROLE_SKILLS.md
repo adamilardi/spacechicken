@@ -9,7 +9,7 @@ Creation and review helpers for each game-dev role. Like the art skills, these a
 | [audio-creator](../skills/audio-creator/SKILL.md)     | Level tracks, effects, pipeline, mix passes       | `music/<id>.js` track, synth calls, mix notes |
 | [story-writer](../skills/story-writer/SKILL.md)       | Titles, instructions, branch text, tone passes    | Strings in level data, copy review            |
 | [producer](../skills/producer/SKILL.md)               | Scoping, backlog, sequencing, ship checklists     | Plan, backlog items, ship verdict             |
-| [qa-reviewer](../skills/qa-reviewer/SKILL.md)         | Test plans, playtests, bug reports, ship gates    | Test plan, bug reports, gate verdict          |
+| [qa-reviewer](../skills/qa-reviewer/SKILL.md)         | Test plans, playtests (incl. expert panel), bugs  | Test plan, playtester verdicts, gate verdict  |
 | [ui-ux-creator](../skills/ui-ux-creator/SKILL.md)     | HUD, overlays, touch and gamepad input            | HUD/overlay patch, layout review              |
 | [game-critic](../skills/game-critic/SKILL.md)         | Level quality + news-fidelity scoring, ship gate  | `docs/level-reviews/level-<id>.md` report     |
 
@@ -29,4 +29,4 @@ Every game-dev role maps to at least one skill. New role skills carry the role; 
 - Critic: `game-critic` (every level creation ends in its Play critic run; news levels also pass its fidelity gate)
 - UI/UX: `ui-ux-creator`
 
-None of these skills deploy. Deployment stays the command in `AGENTS.md`.
+None of these skills deploy. Deployment stays the command in `AGENTS.md`. Skill improvements live in [PRODUCT_BACKLOG.md](../skills/PRODUCT_BACKLOG.md); friction with a skill belongs in [AGENT_FEEDBACK.md](../skills/AGENT_FEEDBACK.md).

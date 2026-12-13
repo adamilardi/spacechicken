@@ -11,7 +11,7 @@ The interface reads at speed and fits every screen. Read [the authoring referenc
 
 Put new HUD fields through `UIManager.createUI` with `HUD_FONT` and layout math from `HudLayout.computeLayoutMetrics` so compact, tiny, portrait, and safe-area insets all hold. Overlays own dialogs (race setup, branch offers); input and scene reach them through the manager's getters. Register every control on keyboard, gamepad, and touch, and name the keys in the on-screen hint.
 
-One label per weapon in the existing HUD field; switching is once per press, per chicken. Below a level that enables a feature, its control does nothing useful. Use the scene clock so pause freezes cooldowns and UI timers together.
+One label per weapon in the existing HUD field, with the seconds countdown while a temp gun (pod grant or Arc drop) runs; switching is once per press, per chicken (G / Numpad 2 on keyboard, mirrored on gamepad and touch). Below a level that enables a feature, its control does nothing useful. Use the scene clock so pause freezes cooldowns and UI timers together.
 
 ## Review
 

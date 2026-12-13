@@ -4,7 +4,7 @@ The art and pipeline skills in `skills/` are Markdown instructions for this game
 
 They follow the NovaWing skill set in `/home/adam/GameDevelopment/NovaWing/skills`, rewritten for Space Chicken. Pictures are generated images (Muse Image, saved and registered as game textures) or canvas paint functions in `sprites/` and layouts in `backgrounds/`. Either way the art style stays the one already on screen.
 
-Shared paths, hazard rules, and the phaser live in [the authoring reference](../skills/level-creator/references/spacechicken.md).
+Shared paths, hazard rules, and the phaser live in [the authoring reference](../skills/level-creator/references/spacechicken.md). Skill improvements are tracked in the [skills product backlog](../skills/PRODUCT_BACKLOG.md); skill-use friction belongs in the [agent feedback log](../skills/AGENT_FEEDBACK.md).
 
 | Skill                                                                       | Purpose                                                  | Main output                                        |
 | --------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
