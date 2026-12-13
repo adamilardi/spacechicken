@@ -5424,6 +5424,61 @@ test('switching cycles one gun per press and names it in the HUD', async () => {
     assert.equal(scene.player2.weapon, 'piercer');
 });
 
+test('respawn clears the temp gun for both chickens, HUD label follows P1 only', async () => {
+    const { SpaceChicken } = await importModule('SpaceChicken.js');
+    const scene = new SpaceChicken();
+    scene.level = 8;
+    scene.levelConfig = { phaser: true, playerStart: { x: 100, y: 450 } };
+    scene.isTransitioning = true;
+    scene.hasCleanedUp = false;
+    scene.gameOver = false;
+    scene.resetBoarders = () => {};
+    scene.boarderGraceMs = () => 700;
+    scene.getGameTime = () => 1000;
+    scene.spawnBomb = () => {};
+    scene.cameras = { main: { resetFX() {}, centerOn() {} } };
+    const labels = [];
+    scene.uiManager = {
+        updateWeaponLabel: (name) => labels.push(name),
+        updateTimer() {},
+    };
+    const makeChicken = (weapon, tempGun) => ({
+        weapon,
+        tempGun,
+        textures: [],
+        phaserSprite: {
+            setTexture(key) {
+                this.key = key;
+            },
+        },
+        body: { reset() {}, stop() {} },
+        enableBody() {},
+        clearTint() {},
+        setAlpha() {},
+        setScale() {},
+        play() {},
+    });
+    scene.player = makeChicken('scatter', { id: 'halo', until: 99999 });
+    scene.player2 = makeChicken('scatter', { id: 'arc', until: 99999 });
+
+    scene.respawnPlayer();
+
+    assert.equal(scene.player.tempGun, null, 'P1 temp gun lost on death');
+    assert.equal(scene.player.phaserSprite.key, 'scatterGun');
+    assert.equal(scene.player2.tempGun, null, 'P2 temp gun lost on death');
+    assert.equal(scene.player2.phaserSprite.key, 'scatterGun');
+    assert.deepEqual(labels, ['Scatter'], 'HUD names the P1 base weapon only');
+
+    // P2-only loss must not overwrite the P1 HUD label.
+    labels.length = 0;
+    scene.isTransitioning = true;
+    scene.player.tempGun = null;
+    scene.player2.tempGun = { id: 'nova', until: 99999 };
+    scene.respawnPlayer();
+    assert.equal(scene.player2.tempGun, null);
+    assert.deepEqual(labels, [], 'P2 respawn leaves the HUD label alone');
+});
+
 test('the colony crown shield gates the clear on dead boarders', async () => {
     const { SpaceChicken } = await importModule('SpaceChicken.js');
     const { LevelConfig } = await importModule('LevelConfig.js');

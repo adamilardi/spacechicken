@@ -83,6 +83,20 @@ export class CombatSystem {
         return activeWeaponId(this.baseWeaponOf(chicken), chicken?.tempGun, stamp);
     }
 
+    // Drop a chicken's temp gun (expiry, switch-away, respawn loss) and put
+    // its base gun sprite back. Returns the base weapon id that took over,
+    // or null when no temp gun was held. The HUD label is P1-only, so
+    // callers decide whether to repaint it.
+    clearTempGun(chicken) {
+        if (!chicken?.tempGun) {
+            return null;
+        }
+        chicken.tempGun = null;
+        const base = this.baseWeaponOf(chicken);
+        chicken.phaserSprite?.setTexture?.(WEAPON_DEFS[base].gun);
+        return base;
+    }
+
     applyStartWeapons() {
         const scene = this.scene;
         if (!scene.levelConfig?.phaser) {
@@ -113,9 +127,7 @@ export class CombatSystem {
             return false;
         }
         if (tempGunMsLeft(chicken.tempGun, scene.getGameTime()) > 0) {
-            chicken.tempGun = null;
-            const base = this.baseWeaponOf(chicken);
-            chicken.phaserSprite?.setTexture?.(WEAPON_DEFS[base].gun);
+            const base = this.clearTempGun(chicken);
             if (index !== 1) {
                 scene.uiManager?.updateWeaponLabel?.(WEAPON_DEFS[base].name);
             }
@@ -161,9 +173,7 @@ export class CombatSystem {
             }
             const msLeft = tempGunMsLeft(chicken.tempGun, now);
             if (msLeft <= 0) {
-                chicken.tempGun = null;
-                const base = this.baseWeaponOf(chicken);
-                chicken.phaserSprite?.setTexture?.(WEAPON_DEFS[base].gun);
+                const base = this.clearTempGun(chicken);
                 if (index !== 1) {
                     scene.uiManager?.updateWeaponLabel?.(WEAPON_DEFS[base].name);
                 }

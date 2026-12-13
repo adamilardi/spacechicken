@@ -1950,11 +1950,9 @@ export class SpaceChicken extends Phaser.Scene {
             player.body?.stop?.();
             player.clearTint?.();
             player.setAlpha?.(1);
-            if (player.tempGun) {
-                player.tempGun = null;
-                const base = this.baseWeaponOf(player);
-                player.phaserSprite?.setTexture?.(WEAPON_DEFS[base].gun);
-                this.uiManager?.updateWeaponLabel?.(WEAPON_DEFS[base].name);
+            const lostBase = this.combat.clearTempGun(player);
+            if (lostBase) {
+                this.uiManager?.updateWeaponLabel?.(WEAPON_DEFS[lostBase].name);
             }
             player.setScale?.(1);
             this.effectsManager?.keepPlayerBodyStable?.(player);
@@ -1967,6 +1965,9 @@ export class SpaceChicken extends Phaser.Scene {
             this.player2.body?.stop?.();
             this.player2.clearTint?.();
             this.player2.setAlpha?.(1);
+            // Death costs the temp gun for Player 2 too; the HUD label is
+            // P1-only, so no label repaint here.
+            this.combat.clearTempGun(this.player2);
             this.player2.setScale?.(1);
             this.player2JumpCount = 0;
             this.player2.play?.('chicken-idle', true);
